@@ -59,7 +59,7 @@ describe("buildInsights: day attribution (Asia/Kolkata)", () => {
       entry(lateWed, { k: 5 }),
       entry(skippedThu, "skip"),
     ];
-    const r = buildInsights(entries, IST, NOW, 7);
+    const r = buildInsights(entries, IST, NOW, 7, []);
     expect(r.today).toMatchObject({
       key: "2026-11-26",
       kicks: 7,
@@ -78,12 +78,12 @@ describe("buildInsights: day attribution (Asia/Kolkata)", () => {
 
   it("a skipped night gives night=null and counts as skipped hours", () => {
     const night: Slot = { start: "2026-11-25T18:00:00.000Z", end: "2026-11-26T02:00:00.000Z", isSleep: true };
-    const r = buildInsights([entry(night, "skip")], IST, NOW, 7);
+    const r = buildInsights([entry(night, "skip")], IST, NOW, 7, []);
     expect(r.today).toMatchObject({ total: 0, night: null, loggedHours: 0, skippedHours: 8 });
   });
 
   it("returns `days` days newest first and omits days before tracking start", () => {
-    const r = buildInsights([], IST, NOW, 10);
+    const r = buildInsights([], IST, NOW, 10, []);
     expect(r.days.map((d) => d.key)).toEqual([
       "2026-11-26", "2026-11-25", "2026-11-24", "2026-11-23", "2026-11-22",
       "2026-11-21", "2026-11-20", "2026-11-19", "2026-11-18", "2026-11-17",
@@ -92,14 +92,14 @@ describe("buildInsights: day attribution (Asia/Kolkata)", () => {
       key: "2026-11-23", kicks: 0, rolls: 0, other: 0, total: 0, loggedHours: 0, skippedHours: 0, night: null,
     });
     // Tracking started Tue 24 Nov 15:30 IST.
-    const r2 = buildInsights([], { ...IST, trackingStart: "2026-11-24T10:00:00.000Z" }, NOW, 28);
+    const r2 = buildInsights([], { ...IST, trackingStart: "2026-11-24T10:00:00.000Z" }, NOW, 28, []);
     expect(r2.days.map((d) => d.key)).toEqual(["2026-11-26", "2026-11-25", "2026-11-24"]);
     expect(r2.grid.map((g) => g.key)).toEqual(["2026-11-26", "2026-11-25", "2026-11-24"]);
   });
 
   it("tracking started inside the sleep window: first day is the wake day", () => {
     // Tue 24 Nov 23:45 IST -> the night belongs to Wed 25.
-    const r = buildInsights([], { ...IST, trackingStart: "2026-11-24T18:15:00.000Z" }, NOW, 7);
+    const r = buildInsights([], { ...IST, trackingStart: "2026-11-24T18:15:00.000Z" }, NOW, 7, []);
     expect(r.days.map((d) => d.key)).toEqual(["2026-11-26", "2026-11-25"]);
   });
 
@@ -108,12 +108,12 @@ describe("buildInsights: day attribution (Asia/Kolkata)", () => {
     expect(clampDays(500)).toBe(120);
     expect(clampDays("14")).toBe(14);
     expect(clampDays(undefined)).toBe(28);
-    expect(buildInsights([], IST, NOW, 2).days).toHaveLength(7);
+    expect(buildInsights([], IST, NOW, 2, []).days).toHaveLength(7);
   });
 
   it("ignores entries that start after now", () => {
     const future: Slot = { start: "2026-11-26T10:00:00.000Z", end: "2026-11-26T11:00:00.000Z", isSleep: false };
-    expect(buildInsights([entry(future, { k: 9 })], IST, NOW, 7).today.total).toBe(0);
+    expect(buildInsights([entry(future, { k: 9 })], IST, NOW, 7, []).today.total).toBe(0);
   });
 });
 
@@ -127,7 +127,7 @@ describe("buildInsights: usualByNow / lowerThanUsual", () => {
   it("computes the mean up to the same local time and flags a quiet day", () => {
     // Today: night 1, morning slots all 0 (fully logged).
     const today = fill(IST, "2026-11-25T18:00:00.000Z", NOW, (slot) => (slot.isSleep ? { k: 1 } : { k: 0 }));
-    const r = buildInsights([...history, ...today], IST, NOW, 28);
+    const r = buildInsights([...history, ...today], IST, NOW, 28, []);
     expect(r.today.usualByNow).toBe(19);
     expect(r.today.usualDays).toBe(7);
     expect(r.today.total).toBe(1);
@@ -137,7 +137,7 @@ describe("buildInsights: usualByNow / lowerThanUsual", () => {
 
   it("is not lower than usual when today is in line", () => {
     const today = fill(IST, "2026-11-25T18:00:00.000Z", NOW, (slot) => (slot.isSleep ? { k: 5 } : { k: 1 }));
-    const r = buildInsights([...history, ...today], IST, NOW, 28);
+    const r = buildInsights([...history, ...today], IST, NOW, 28, []);
     expect(r.today.total).toBe(12); // 12 >= 9.5
     expect(r.today.lowerThanUsual).toBe(false);
   });
@@ -147,12 +147,12 @@ describe("buildInsights: usualByNow / lowerThanUsual", () => {
     const today = fill(IST, "2026-11-25T18:00:00.000Z", NOW, (slot) =>
       slot.isSleep ? null : slot.start < "2026-11-26T04:00:00.000Z" ? { k: 0 } : null,
     );
-    const r = buildInsights([...history, ...today], IST, NOW, 28);
+    const r = buildInsights([...history, ...today], IST, NOW, 28, []);
     expect(r.today.usualByNow).toBe(19);
     expect(r.today.lowerThanUsual).toBe(false);
     // Skipped hours don't count as logged either.
     const skippedToday = fill(IST, "2026-11-25T18:00:00.000Z", NOW, () => "skip");
-    expect(buildInsights([...history, ...skippedToday], IST, NOW, 28).today.lowerThanUsual).toBe(false);
+    expect(buildInsights([...history, ...skippedToday], IST, NOW, 28, []).today.lowerThanUsual).toBe(false);
   });
 
   it("requires usualByNow >= 10", () => {
@@ -160,7 +160,7 @@ describe("buildInsights: usualByNow / lowerThanUsual", () => {
       key === "2026-11-26" ? null : slot.isSleep ? { k: 2 } : { k: 1 },
     ); // 2 + 7 = 9 per day
     const today = fill(IST, "2026-11-25T18:00:00.000Z", NOW, () => ({ k: 0 }));
-    const r = buildInsights([...quiet, ...today], IST, NOW, 28);
+    const r = buildInsights([...quiet, ...today], IST, NOW, 28, []);
     expect(r.today.usualByNow).toBe(9);
     expect(r.today.lowerThanUsual).toBe(false);
   });
@@ -172,7 +172,7 @@ describe("buildInsights: usualByNow / lowerThanUsual", () => {
       const lateAwake = !slot.isSleep && new Date(slot.end).getTime() > new Date(`${key}T09:00:00.000Z`).getTime();
       return lateAwake ? { k: 100 } : slot.isSleep ? { k: 5 } : { k: 2 };
     });
-    expect(buildInsights(lopsided, IST, NOW, 28).today.usualByNow).toBe(19);
+    expect(buildInsights(lopsided, IST, NOW, 28, []).today.usualByNow).toBe(19);
   });
 
   it("excludes previous days with < 50% of those hours logged", () => {
@@ -183,7 +183,7 @@ describe("buildInsights: usualByNow / lowerThanUsual", () => {
       if (full) return slot.isSleep ? { k: 6 } : { k: 2 };
       return !slot.isSleep && slot.start === `${key}T02:00:00.000Z` ? { k: 50 } : null;
     });
-    const r = buildInsights(mixed, IST, NOW, 28);
+    const r = buildInsights(mixed, IST, NOW, 28, []);
     expect(r.today.usualDays).toBe(3);
     expect(r.today.usualByNow).toBe(20);
   });
@@ -193,7 +193,7 @@ describe("buildInsights: usualByNow / lowerThanUsual", () => {
     const entries = fill(s, "2026-11-23T18:00:00.000Z", NOW, (slot, key) =>
       key === "2026-11-26" ? { k: 0 } : slot.isSleep ? { k: 10 } : { k: 5 },
     );
-    const r = buildInsights(entries, s, NOW, 28);
+    const r = buildInsights(entries, s, NOW, 28, []);
     expect(r.days.map((d) => d.key)).toEqual(["2026-11-26", "2026-11-25", "2026-11-24"]);
     expect(r.today.usualDays).toBe(2);
     expect(r.today.usualByNow).toBeNull();
@@ -202,7 +202,7 @@ describe("buildInsights: usualByNow / lowerThanUsual", () => {
 
   it("is null before the night has ended (nothing comparable yet)", () => {
     const at3am = "2026-11-25T21:30:00.000Z"; // Thu 03:00 IST
-    const r = buildInsights(history, IST, at3am, 28);
+    const r = buildInsights(history, IST, at3am, 28, []);
     expect(r.today.usualByNow).toBeNull();
     expect(r.today.usualDays).toBe(0);
   });
@@ -217,7 +217,7 @@ describe("buildInsights: grid and hourAvg", () => {
       entry({ start: "2026-11-25T18:00:00.000Z", end: "2026-11-26T02:00:00.000Z", isSleep: true }, { k: 6 }),
       entry({ start: "2026-11-25T02:00:00.000Z", end: "2026-11-25T03:00:00.000Z", isSleep: false }, { k: 7 }), // Wed 07:30
     ];
-    const r = buildInsights(entries, IST, NOW, 7);
+    const r = buildInsights(entries, IST, NOW, 7, []);
     expect(r.grid).toHaveLength(7);
     expect(r.grid[0].key).toBe("2026-11-26");
     expect(r.grid[0].cells).toHaveLength(24);
@@ -237,18 +237,18 @@ describe("buildInsights: grid and hourAvg", () => {
 
   it("marks today's awake slots that haven't ended (incl. in progress) as future", () => {
     // NOW = Thu 14:30 IST: 07:30..13:30 ended; 14:30 (in progress, ends 15:30) .. 22:30 are future.
-    const r = buildInsights([], IST, NOW, 7);
+    const r = buildInsights([], IST, NOW, 7, []);
     expect(r.grid[0].future).toHaveLength(24);
     const futureHours = r.grid[0].future.flatMap((f, h) => (f ? [h] : []));
     expect(futureHours).toEqual([14, 15, 16, 17, 18, 19, 20, 21, 22]);
     // Past days never have future cells.
     for (const row of r.grid.slice(1)) expect(row.future.every((f) => !f)).toBe(true);
     // Just after a slot ends, it is no longer future.
-    const r2 = buildInsights([], IST, "2026-11-26T10:00:00.000Z", 7); // 15:30 IST
+    const r2 = buildInsights([], IST, "2026-11-26T10:00:00.000Z", 7, []); // 15:30 IST
     expect(r2.grid[0].future[14]).toBe(false);
     expect(r2.grid[0].future[15]).toBe(true);
     // During the night (03:00 IST) every awake slot of today is still ahead.
-    const r3 = buildInsights([], IST, "2026-11-25T21:30:00.000Z", 7);
+    const r3 = buildInsights([], IST, "2026-11-25T21:30:00.000Z", 7, []);
     expect(r3.grid[0].future.flatMap((f, h) => (f ? [h] : []))).toEqual([
       7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
     ]);
@@ -256,9 +256,9 @@ describe("buildInsights: grid and hourAvg", () => {
 
   it("marks tonight's night slot as future until it ends", () => {
     // 03:00 IST Thu: the night ending Thu 07:30 is still running.
-    expect(buildInsights([], IST, "2026-11-25T21:30:00.000Z", 7).grid[0].nightFuture).toBe(true);
+    expect(buildInsights([], IST, "2026-11-25T21:30:00.000Z", 7, []).grid[0].nightFuture).toBe(true);
     // 14:30 IST Thu: that night has ended (unlogged = missed, not future).
-    const r = buildInsights([], IST, NOW, 7);
+    const r = buildInsights([], IST, NOW, 7, []);
     expect(r.grid[0].nightFuture).toBe(false);
     for (const row of r.grid) expect(row.nightFuture).toBe(false);
   });
@@ -269,7 +269,7 @@ describe("buildInsights: weeks", () => {
   const entries = fill(IST, "2026-11-11T18:00:00.000Z", NOW, (slot) => (slot.isSleep ? { k: 4 } : { k: 1 }));
 
   it("groups by Monday-start calendar weeks without a due date", () => {
-    const r = buildInsights(entries, IST, NOW, 14); // 13..26 Nov; 26 Nov is a Thursday
+    const r = buildInsights(entries, IST, NOW, 14, []); // 13..26 Nov; 26 Nov is a Thursday
     expect(r.pregnancy).toBeNull();
     expect(r.weeks).toEqual([
       { label: "23 Nov", week: null, startKey: "2026-11-23", endKey: "2026-11-26", avgPerDay: 20, days: 3 },
@@ -281,7 +281,7 @@ describe("buildInsights: weeks", () => {
   it("groups by pregnancy week with a due date", () => {
     // Due 20 Jan 2027: 55 days away -> 280 - 55 = 225 days = 32w 1d; week 32 began 25 Nov.
     const s = { ...IST, dueDate: "2027-01-20" };
-    const r = buildInsights(entries, s, NOW, 14);
+    const r = buildInsights(entries, s, NOW, 14, []);
     expect(r.pregnancy).toEqual({ week: 32, day: 1 });
     expect(r.weeks).toEqual([
       { label: "Week 32", week: 32, startKey: "2026-11-25", endKey: "2026-11-26", avgPerDay: 20, days: 1 },
@@ -292,7 +292,7 @@ describe("buildInsights: weeks", () => {
 
   it("averages only complete days with data", () => {
     const sparse = entries.filter((e) => slotDayKey({ start: e.slotStart, end: e.slotEnd, isSleep: e.isSleep }, IST.timezone) !== "2026-11-24");
-    const r = buildInsights(sparse, IST, NOW, 7);
+    const r = buildInsights(sparse, IST, NOW, 7, []);
     expect(r.weeks[0]).toMatchObject({ label: "23 Nov", days: 2, avgPerDay: 20 });
   });
 });
@@ -315,7 +315,7 @@ describe("pregnancyAge", () => {
 
   it("uses today in the settings timezone", () => {
     // 20:00Z on 25 Nov is already 26 Nov 01:30 in Kolkata.
-    const r = buildInsights([], { ...IST, dueDate: "2026-11-26" }, "2026-11-25T20:00:00.000Z", 7);
+    const r = buildInsights([], { ...IST, dueDate: "2026-11-26" }, "2026-11-25T20:00:00.000Z", 7, []);
     expect(r.pregnancy).toEqual({ week: 40, day: 0 });
   });
 });
@@ -325,13 +325,13 @@ describe("buildInsights: DST (America/New_York)", () => {
     // Fall back on Sun 1 Nov 2026: night Sat 23:30 EDT – Sun 07:30 EST = 9h.
     const fall: Slot = { start: "2026-11-01T03:30:00.000Z", end: "2026-11-01T12:30:00.000Z", isSleep: true };
     expect(daySlots("2026-11-01", NY).find((x) => x.isSleep)).toEqual(fall);
-    const r = buildInsights([entry(fall, { k: 3 })], NY, "2026-11-01T17:00:00.000Z", 7);
+    const r = buildInsights([entry(fall, { k: 3 })], NY, "2026-11-01T17:00:00.000Z", 7, []);
     expect(r.today).toMatchObject({ key: "2026-11-01", night: 3, loggedHours: 9 });
 
     // Spring forward on Sun 8 Mar 2026: night Sat 23:30 EST – Sun 07:30 EDT = 7h.
     const spring: Slot = { start: "2026-03-08T04:30:00.000Z", end: "2026-03-08T11:30:00.000Z", isSleep: true };
     const s = { ...NY, trackingStart: "2026-03-01T00:00:00.000Z" };
-    const r2 = buildInsights([entry(spring, "skip")], s, "2026-03-08T16:00:00.000Z", 7);
+    const r2 = buildInsights([entry(spring, "skip")], s, "2026-03-08T16:00:00.000Z", 7, []);
     expect(r2.today).toMatchObject({ key: "2026-03-08", night: null, skippedHours: 7 });
   });
 
@@ -343,7 +343,7 @@ describe("buildInsights: DST (America/New_York)", () => {
     const entries = fill(NY, "2026-10-26T00:00:00.000Z", "2026-11-03T12:30:00.000Z", (slot) =>
       slot.isSleep ? { k: 0 } : { k: 3 },
     );
-    const r = buildInsights(entries, NY, now, 28);
+    const r = buildInsights(entries, NY, now, 28, []);
     expect(r.today.usualDays).toBe(7);
     expect(r.today.usualByNow).toBe(12);
     // Grid rows on EDT days still put the 07:30 slot at hour 7.

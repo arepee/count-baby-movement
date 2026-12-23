@@ -6,9 +6,12 @@
 // their own stored range (they may predate a sleep-window change); "expected"
 // hours for coverage use the slots under the current settings.
 
-import { slotContaining, slotDayKey, slotsBetween } from "./slots";
-import { addDays, localDate, localToUtc, toLocal, type LocalDate } from "./tz";
-import type { DayStat, Entry, InsightsResponse, Settings, Slot } from "./types";
+import { buildFastestTen, buildRange, buildTimeline, daySlots, keyOf, parseKey, RANGE_LOOKBACK_DAYS } from "./insights-charts";
+import { slotContaining, slotDayKey } from "./slots";
+import { addDays, localDate, localToUtc, toLocal } from "./tz";
+import type { DayStat, Entry, InsightsResponse, Settings, Tap } from "./types";
+
+export { daySlots } from "./insights-charts";
 
 const HOUR = 3_600_000;
 const DAY = 86_400_000;
@@ -23,12 +26,6 @@ const toMs = (t: Ms): number => (typeof t === "number" ? t : new Date(t).getTime
 const round = (n: number, dp: number) => Math.round(n * 10 ** dp) / 10 ** dp;
 const hours = (startMs: number, endMs: number) => (endMs - startMs) / HOUR;
 
-const pad = (n: number) => String(n).padStart(2, "0");
-const keyOf = (d: LocalDate) => `${d.year}-${pad(d.month)}-${pad(d.day)}`;
-function parseKey(key: string): LocalDate {
-  const [year, month, day] = key.split("-").map(Number);
-  return { year, month, day };
-}
 /** Days since 1970-01-01 of a "YYYY-MM-DD" key (for date differences). */
 const dayNum = (key: string) => {
   const d = parseKey(key);
@@ -65,15 +62,6 @@ export function pregnancyAge(dueDate: string | null, todayKey: string): { week: 
 }
 
 type Attributed = { e: Entry; key: string; start: number; end: number; total: number };
-
-/** Slots (current settings) that belong to local day `key`, oldest first. */
-export function daySlots(key: string, s: Settings): Slot[] {
-  const d = parseKey(key);
-  // The night ending on D starts on D-1; awake slots starting on D end by early D+1.
-  const from = localToUtc(addDays(d, -1), 0, s.timezone);
-  const to = localToUtc(addDays(d, 2), 0, s.timezone);
-  return slotsBetween(from, to, s).filter((x) => slotDayKey(x, s.timezone) === key);
-}
 
 function emptyDay(key: string): DayStat {
   return { key, kicks: 0, rolls: 0, other: 0, total: 0, loggedHours: 0, skippedHours: 0, night: null };
@@ -125,9 +113,18 @@ function byCutoff(key: string, list: Attributed[], cutoffMs: number, s: Settings
 
 /**
  * Build the Insights payload. `entries` must include every entry overlapping the
- * last max(days, 8) local days (extra entries are ignored). `days` is clamped to 7..120.
+ * last max(days, 8) + RANGE_LOOKBACK_DAYS local days (the range looks back 14 days
+ * before the oldest shown day; extra entries are ignored). `taps` must include every
+ * tap of the last max(days, 2) local days, any order (extra taps are ignored).
+ * `days` is clamped to 7..120.
  */
-export function buildInsights(entries: Entry[], settings: Settings, now: Ms, days: number): InsightsResponse {
+export function buildInsights(
+  entries: Entry[],
+  settings: Settings,
+  now: Ms,
+  days: number,
+  taps: Pick<Tap, "at" | "kind">[],
+): InsightsResponse {
   const tz = settings.timezone;
   const nowMs = toMs(now);
   if (Number.isNaN(nowMs)) throw new Error("Invalid instant");
@@ -163,6 +160,15 @@ export function buildInsights(entries: Entry[], settings: Settings, now: Ms, day
     .filter(tracked)
     .map((k) => dayStat(k, listFor(k)));
   const todayStat = dayStat(todayKey, listFor(todayKey));
+
+  // ---- charts (v4) ----
+  const shownKeys = dayStats.map((d) => d.key);
+  const rangeStats = keysBack(n + RANGE_LOOKBACK_DAYS)
+    .filter(tracked)
+    .map((k) => dayStat(k, listFor(k)));
+  const range = buildRange(rangeStats, shownKeys, settings, todayKey);
+  const fastestTen = buildFastestTen(taps, settings, shownKeys);
+  const timeline = buildTimeline(taps, settings, nowMs);
 
   // ---- usualByNow ----
   const { hour, minute, second } = toLocal(nowMs, tz);
@@ -261,5 +267,8 @@ export function buildInsights(entries: Entry[], settings: Settings, now: Ms, day
       avgPerDay: c ? round(sum / c, 1) : 0,
       days: c,
     })),
+    range,
+    fastestTen,
+    timeline,
   };
 }
