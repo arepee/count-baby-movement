@@ -3,7 +3,9 @@ export type {
   Counts,
   DayStat,
   Entry,
+  FastestTen,
   InsightsResponse,
+  RangeDay,
   Settings,
   Slot,
   StateResponse,
@@ -11,4 +13,5 @@ export type {
   TapDeleteResponse,
   TapKind,
   TapResponse,
+  Timeline,
 } from "@/lib/types";

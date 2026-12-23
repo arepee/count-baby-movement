@@ -5,6 +5,9 @@ import { formatPregnancy, keyShort, round1 } from "@/client/insights";
 import type { InsightsResponse } from "@/client/types";
 import { useInsights } from "@/client/useInsights";
 import ActivityGrid from "@/components/ActivityGrid";
+import FastestTen from "@/components/FastestTen";
+import NormalRange from "@/components/NormalRange";
+import TodayTimeline from "@/components/TodayTimeline";
 
 export default function InsightsPage() {
   const { data, error } = useInsights(28);
@@ -30,7 +33,10 @@ export default function InsightsPage() {
             </p>
           )}
           <TodayCard data={data} />
+          <TimelineCard data={data} />
+          <NormalRangeCard data={data} />
           <ActiveHoursCard data={data} />
+          <FastestTenCard data={data} />
           <WeeklyCard data={data} />
           <Link className="btn block" href="/insights/summary">
             Doctor summary
@@ -99,6 +105,49 @@ function TodayCard({ data }: { data: InsightsResponse }) {
       <p className="muted small">
         There&apos;s no set number of movements. What matters is a change from
         your baby&apos;s usual pattern.
+      </p>
+    </section>
+  );
+}
+
+function TimelineCard({ data }: { data: InsightsResponse }) {
+  const isToday = data.timeline.key === data.today.key;
+  return (
+    <section className="card" aria-labelledby="timeline-h">
+      <h2 id="timeline-h">
+        {isToday ? "Today's timeline" : "Yesterday's timeline"}
+      </h2>
+      <TodayTimeline
+        timeline={data.timeline}
+        timezone={data.settings.timezone}
+        isToday={isToday}
+      />
+    </section>
+  );
+}
+
+function NormalRangeCard({ data }: { data: InsightsResponse }) {
+  return (
+    <section className="card" aria-labelledby="range-h">
+      <h2 id="range-h">Her normal range</h2>
+      <NormalRange range={data.range} />
+      <p className="muted small">
+        Shaded band = her usual range (middle 80% of the previous 2 weeks).
+        Only well-logged, complete days are drawn; today isn&apos;t included.
+      </p>
+    </section>
+  );
+}
+
+function FastestTenCard({ data }: { data: InsightsResponse }) {
+  return (
+    <section className="card" aria-labelledby="fast-h">
+      <h2 id="fast-h">Fastest 10 movements</h2>
+      <FastestTen days={data.fastestTen} todayKey={data.today.key} />
+      <p className="muted small">
+        Shortest time in which 10 movements were tapped each day. Only days
+        with at least 10 taps. If it&apos;s taking much longer than usual, call
+        your maternity unit.
       </p>
     </section>
   );

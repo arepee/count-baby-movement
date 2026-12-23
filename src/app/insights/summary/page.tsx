@@ -12,6 +12,7 @@ import {
 } from "@/client/insights";
 import { useInsights } from "@/client/useInsights";
 import ActivityGrid from "@/components/ActivityGrid";
+import NormalRange from "@/components/NormalRange";
 
 export default function DoctorSummaryPage() {
   const { data, error } = useInsights(28);
@@ -23,6 +24,9 @@ export default function DoctorSummaryPage() {
     ? flagLowDays(data.days, data.today.key)
     : new Map<string, number>();
   const weeks = data ? data.weeks.filter((w) => w.days > 0) : [];
+  const fastest = new Map<string, number | null>(
+    (data?.fastestTen ?? []).map((f) => [f.key, f.minutes]),
+  );
   const generated = data ? keyLong(data.today.key) : "";
 
   return (
@@ -79,7 +83,8 @@ export default function DoctorSummaryPage() {
           <p className="muted small">
             Movements are logged per waking hour (kicks, rolls, other); the
             night is one entry, counted on the day it ends. Today is still in
-            progress.
+            progress. &ldquo;Fastest 10&rdquo; = shortest time, in minutes, in
+            which 10 movements were tapped that day (all taps counted).
           </p>
 
           <section className="sum-section">
@@ -99,6 +104,13 @@ export default function DoctorSummaryPage() {
                       <th scope="col">Night</th>
                       <th scope="col" title="Hours logged">Log h</th>
                       <th scope="col" title="Hours skipped (not tracked)">Skip h</th>
+                      <th
+                        scope="col"
+                        className="fast-col"
+                        title="Shortest time in which 10 movements were tapped, in minutes"
+                      >
+                        Fastest 10
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -125,6 +137,11 @@ export default function DoctorSummaryPage() {
                           <td>{d.night ?? "–"}</td>
                           <td>{round1(d.loggedHours)}</td>
                           <td>{round1(d.skippedHours)}</td>
+                          <td>
+                            {fastest.get(d.key) != null
+                              ? round1(fastest.get(d.key) as number)
+                              : "–"}
+                          </td>
                         </tr>
                       );
                     })}
@@ -197,20 +214,34 @@ export default function DoctorSummaryPage() {
             )}
           </section>
 
-          <section className="sum-section keep">
-            <h2>Hourly pattern, last 7 days</h2>
-            <p className="muted small">
-              One column per waking hour, labelled by start time; darker = more
-              movements. Sleep-window hours aren&apos;t shown — the whole night
-              is the last column (its total is printed in it). An outlined cell
-              is an hour that wasn&apos;t logged or was skipped.
-            </p>
-            <ActivityGrid
-              grid={data.grid}
-              hourAvg={data.hourAvg}
-              settings={data.settings}
-            />
-          </section>
+          {/* Range chart + hourly grid stay together on one printed page. */}
+          <div className="sum-pair">
+            <section className="sum-section keep">
+              <h2>Her normal range</h2>
+              <p className="muted small">
+                Daily totals of well-logged, complete days (line; gaps = day not
+                well logged). Shaded band = her usual range (middle 80% of the
+                previous 2 weeks); thin line = median; hollow dark points = days
+                below the band.
+              </p>
+              <NormalRange range={data.range} />
+            </section>
+
+            <section className="sum-section keep">
+              <h2>Hourly pattern, last 7 days</h2>
+              <p className="muted small">
+                One column per waking hour, labelled by start time; darker = more
+                movements. Sleep-window hours aren&apos;t shown — the whole night
+                is the last column (its total is printed in it). An outlined cell
+                is an hour that wasn&apos;t logged or was skipped.
+              </p>
+              <ActivityGrid
+                grid={data.grid}
+                hourAvg={data.hourAvg}
+                settings={data.settings}
+              />
+            </section>
+          </div>
         </>
       )}
     </div>
