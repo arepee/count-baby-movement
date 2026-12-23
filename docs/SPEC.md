@@ -321,3 +321,53 @@ When the latest pending slot has taps, the push body becomes e.g. "Confirm 3 kic
 - **Right now** card, always at the top of Log (also while there is a backlog, above the pending card): label of the current slot ("2:30–3:30 PM" or "Night"), three large buttons **Kick**, **Roll**, **Other** (each ≥72px tall, full width row of three, count for this hour shown on each button), a line "Last movement 12 min ago · Kick" (relative time, updates every 30s; "No movements tapped yet today" when none), and an **Undo** button that deletes the most recent tap still in an unsaved hour (disabled otherwise). Taps are optimistic: increment instantly, roll back with an inline error if the request fails. Rapid taps must each register (no disabling between taps). Brief visual press feedback.
 - **Pending card**: steppers start from `prefill[slot.start]` when present, with a small note "From N taps — add any you missed". Save/Didn't track unchanged.
 - **Today's taps**: on the caught-up view, a collapsible list (collapsed by default) of `todayTaps`: time + kind, newest first.
+
+## Insights charts (v4)
+
+Three additions to `/insights` (and two to the doctor summary). All are prompts to pay attention, never a diagnosis; nothing here sends a push or adds new alert wording beyond the existing low-day note.
+
+### API: extra fields on `GET /api/insights`
+```ts
+type RangeDay = {
+  key: string;              // "YYYY-MM-DD", same day rule as DayStat
+  total: number | null;     // null when the day is partial (today) or < 50% of its hours logged
+  low: number | null;       // her usual range for this day: 10th percentile of the previous 14 qualifying days
+  median: number | null;    //   (qualifying = complete, >= 50% logged, on/after tracking start; strictly before this day)
+  high: number | null;      //   90th percentile; all three null when fewer than 5 qualifying previous days
+  below: boolean;           // total !== null && low !== null && total < low
+};
+type FastestTen = {
+  key: string;
+  minutes: number | null;   // shortest stretch containing 10 taps on this day (min over i of tap[i+9].at - tap[i].at), 1 decimal; null if < 10 taps
+  from: string | null;      // ISO start of that stretch
+  to: string | null;        // ISO end
+  taps: number;             // taps that day
+};
+type Timeline = {
+  key: string;              // the day shown: today; but before today's wake time, yesterday
+  start: string;            // ISO start of that day's awake window (first awake slot start, current settings)
+  end: string;              // ISO end of the awake window (sleep start)
+  now: string;
+  taps: { at: string; kind: TapKind }[]; // taps inside [start, min(end, now)], oldest first
+  longestGap: { minutes: number; from: string; to: string } | null;
+    // longest stretch with no tap inside [start, min(end, now)], considering start→first tap, between taps, last tap→min(end, now);
+    // null when there are no taps in the window
+};
+```
+`InsightsResponse` gains `range: RangeDay[]` (same days as `days`, newest first), `fastestTen: FastestTen[]` (same days, newest first) and `timeline: Timeline`.
+Day attribution for taps: a tap belongs to the day of the slot containing it (same rule as entries: night taps go to the day the night ends). **All** taps count here, including taps in hours that were later saved. Percentiles: linear interpolation (like numpy's default), values rounded to 1 decimal.
+
+### UI (`/insights`, order top to bottom)
+1. Pregnancy week header (unchanged)
+2. Today vs usual (unchanged)
+3. **Today's timeline** card: a horizontal line from wake to bedtime with hour ticks (every 3 h), one dot per tap (colour/shape by kind: kick ●, roll ◆, other ▲ — must be distinguishable without colour), a "now" marker, and the longest quiet stretch shaded with a label: "Longest quiet stretch: 2 h 10 min (11:40 AM – 1:50 PM)". No taps → "No movements tapped yet today — tap Kick, Roll or Other on the Log screen as you feel them." Title says "Yesterday" when `timeline.key` is not today.
+4. **Her normal range** card: line chart of `range[].total` (oldest left), with a shaded band from `low` to `high` and a thin median line; days with `below` drawn as hollow, darker points; missing totals are gaps in the line, not zero. Caption: "Shaded band = her usual range (middle 80% of the previous 2 weeks). Fewer than 5 well-logged days → 'Building her usual range — needs 5 well-logged days.'"
+5. Active hours grid (unchanged)
+6. **Fastest 10 movements** card: bar or dot chart of `fastestTen[].minutes` for days with a value, oldest left, with her median as a dashed reference line and today's value highlighted; caption: "Shortest time in which 10 movements were tapped each day. Only days with at least 10 taps. If it's taking much longer than usual, call your maternity unit." Empty → "Needs a day with at least 10 tapped movements."
+7. Weekly (unchanged), Doctor summary link.
+
+Charts are inline SVG (no chart library), fit 320–390 px without horizontal scroll, readable in light and dark, with `role="img"` + an `aria-label` summary, and grayscale-printable.
+
+### Doctor summary
+- Daily table gains a "Fastest 10" column (minutes, "–" when none).
+- Adds the "Her normal range" chart above the hourly grid (kept together on one printed page).
