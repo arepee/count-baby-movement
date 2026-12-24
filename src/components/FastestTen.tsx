@@ -152,24 +152,26 @@ export default function FastestTen({ days, todayKey }: Props) {
           </text>
         ))}
       </svg>
-      <p className="small">
-        {today ? (
-          <>
-            Today: <b className="tabular">{formatFastest(today.minutes)}</b>
-          </>
-        ) : (
-          <span className="muted">Today: fewer than 10 taps so far.</span>
-        )}
+      <div className="chart-legend ft-legend">
+        <span>
+          {today && <i className="sw ft-today-sw" aria-hidden="true" />}
+          {today ? (
+            <>
+              Today <b className="tabular">{formatFastest(today.minutes)}</b>
+            </>
+          ) : (
+            "Today: fewer than 10 taps so far"
+          )}
+        </span>
         {med !== null && (
-          <span className="muted">
-            {" · "}
+          <span>
             <svg className="ft-key" width="16" height="8" viewBox="0 0 16 8" aria-hidden="true">
               <line className="ft-median" x1="0" x2="16" y1="4" y2="4" />
-            </svg>{" "}
-            median {formatFastest(med)}
+            </svg>
+            Her median <b className="tabular">{formatFastest(med)}</b>
           </span>
         )}
-      </p>
+      </div>
     </div>
   );
 }

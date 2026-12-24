@@ -1,19 +1,24 @@
 "use client";
 
-import { keyDayNum, niceTicks, sparseLabelIndices, useWidth } from "@/client/charts";
-import { keyShort, round1 } from "@/client/insights";
+import { niceDomain, niceTicks, sparseLabelIndices, useWidth } from "@/client/charts";
+import { keyDayMonth, keyShort, round1 } from "@/client/insights";
 import type { RangeDay } from "@/client/types";
 
 type Props = {
   /** Newest first, as returned by the API. */
   range: RangeDay[];
+  /**
+   * Doctor summary: y axis from 0 (absolute scale), the full four-item legend and more
+   * date labels. The Insights tab zooms the axis to the data and keeps a two-item legend.
+   */
+  detailed?: boolean;
 };
 
 const LEFT = 30; // y-axis labels
 const RIGHT = 8;
 const TOP = 8;
-const BOTTOM = 20; // x labels
-const PLOT_H = 130;
+const BOTTOM = 22; // x labels
+const PLOT_H = 140;
 
 export const BUILDING_TEXT = "Building her usual range — needs 5 well-logged days.";
 
@@ -37,7 +42,7 @@ function runs(n: number, ok: (i: number) => boolean): number[][] {
  * band, thin median line, hollow darker points on days below the band. Missing
  * totals are gaps, never zero.
  */
-export default function NormalRange({ range }: Props) {
+export default function NormalRange({ range, detailed = false }: Props) {
   const { ref, width } = useWidth<HTMLDivElement>();
   const days = [...range].reverse();
   const n = days.length;
@@ -56,12 +61,25 @@ export default function NormalRange({ range }: Props) {
     1,
     ...days.flatMap((d) => [d.total ?? 0, d.high ?? 0]),
   );
-  const ticks = niceTicks(maxV, 3);
+  let ticks: number[];
+  if (detailed) {
+    ticks = niceTicks(maxV, 3);
+  } else {
+    // Zoom to the data: lowest total/band edge to the highest, with a little padding.
+    const vals = days.flatMap((d) =>
+      [d.total, d.low, d.high].filter((v): v is number => v !== null),
+    );
+    const lo = Math.min(...vals);
+    const hi = Math.max(...vals);
+    const pad = Math.max(2, (hi - lo) * 0.12);
+    ticks = niceDomain(lo - pad, hi + pad, 4);
+  }
+  const bottom = ticks[0];
   const top = ticks[ticks.length - 1];
   const plotW = Math.max(60, width - LEFT - RIGHT);
   const step = n > 1 ? plotW / (n - 1) : 0;
   const xOf = (i: number) => (n > 1 ? LEFT + i * step : LEFT + plotW / 2);
-  const yOf = (v: number) => TOP + PLOT_H - (v / top) * PLOT_H;
+  const yOf = (v: number) => TOP + PLOT_H - ((v - bottom) / (top - bottom)) * PLOT_H;
   const height = TOP + PLOT_H + BOTTOM;
 
   const bandRuns = runs(n, (i) => days[i].low !== null && days[i].high !== null);
@@ -72,7 +90,17 @@ export default function NormalRange({ range }: Props) {
 
   const below = days.filter((d) => d.below);
   const latest = [...days].reverse().find((d) => d.total !== null);
-  const labelIdx = sparseLabelIndices(n, step, 28);
+  // Tab: first and last date only. Summary: a date every ~48px.
+  const labelIdx = detailed
+    ? sparseLabelIndices(n, step, 56).filter(
+        (i) => i === n - 1 || xOf(i) < width - RIGHT - 60,
+      )
+    : n > 1
+      ? [0, n - 1]
+      : [0];
+  const belowText = below.length
+    ? `${below.length} day${below.length === 1 ? "" : "s"} below her usual range: ${below.map((d) => keyDayMonth(d.key)).join(", ")}.`
+    : "No days below her usual range.";
 
   const aria =
     `Daily movement totals for ${totals.length} well-logged day${totals.length === 1 ? "" : "s"} out of the last ${n}. ` +
@@ -82,11 +110,7 @@ export default function NormalRange({ range }: Props) {
           ? `, usual range ${round1(latest.low)} to ${round1(latest.high)}${latest.median !== null ? `, median ${round1(latest.median)}` : ""}. `
           : ". ")
       : "") +
-    (hasBand
-      ? below.length
-        ? `${below.length} day${below.length === 1 ? "" : "s"} below her usual range: ${below.map((d) => keyShort(d.key)).join("; ")}.`
-        : "No days below her usual range."
-      : BUILDING_TEXT);
+    (hasBand ? belowText : BUILDING_TEXT);
 
   return (
     <div ref={ref} className="chart-wrap">
@@ -109,7 +133,7 @@ export default function NormalRange({ range }: Props) {
         {ticks.map((v) => (
           <g key={v}>
             <line
-              className={v === 0 ? "ch-baseline" : "ch-grid"}
+              className={v === bottom ? "ch-baseline" : "ch-grid"}
               x1={LEFT}
               x2={width - RIGHT}
               y1={yOf(v)}
@@ -150,22 +174,29 @@ export default function NormalRange({ range }: Props) {
         )}
         {days.map((d, i) =>
           d.total === null ? null : d.below ? (
-            <circle key={d.key} className="nr-below" cx={xOf(i)} cy={yOf(d.total)} r={4} />
+            <circle key={d.key} className="nr-below" cx={xOf(i)} cy={yOf(d.total)} r={4.5} />
           ) : (
-            <circle key={d.key} className="nr-pt" cx={xOf(i)} cy={yOf(d.total)} r={2.5} />
+            <circle key={d.key} className="nr-pt" cx={xOf(i)} cy={yOf(d.total)} r={detailed ? 2.5 : 3} />
           ),
         )}
-        {labelIdx.map((i) => (
-          <text
-            key={days[i].key}
-            className="chart-text"
-            x={Math.min(Math.max(xOf(i), LEFT + 6), width - RIGHT - 6)}
-            y={height - 5}
-            textAnchor="middle"
-          >
-            {keyDayNum(days[i].key)}
-          </text>
-        ))}
+        {labelIdx.map((i, j) => {
+          // End labels hug the plot edges so "17 Dec" never spills past the card.
+          const atEnd = n > 1 && i === n - 1;
+          const atStart = n > 1 && (detailed ? xOf(i) < LEFT + 20 : j === 0);
+          const anchor = atEnd ? "end" : atStart ? "start" : "middle";
+          const x = atEnd ? width - RIGHT : atStart ? LEFT : xOf(i);
+          return (
+            <text
+              key={days[i].key}
+              className="chart-text"
+              x={x}
+              y={height - 5}
+              textAnchor={anchor}
+            >
+              {keyDayMonth(days[i].key)}
+            </text>
+          );
+        })}
       </svg>
       <div className="chart-legend nr-legend" aria-hidden="true">
         <span>
@@ -176,11 +207,13 @@ export default function NormalRange({ range }: Props) {
           Daily total
         </span>
         {hasBand && (
+          <span>
+            <i className="sw nr-band-sw" />
+            Her usual range
+          </span>
+        )}
+        {hasBand && detailed && (
           <>
-            <span>
-              <i className="sw nr-band-sw" />
-              Usual range
-            </span>
             <span>
               <svg width="16" height="10" viewBox="0 0 16 10">
                 <line className="nr-median" x1="1" x2="15" y1="5" y2="5" />
@@ -197,11 +230,7 @@ export default function NormalRange({ range }: Props) {
         )}
       </div>
       {hasBand ? (
-        <p className="ch-sentence">
-          {below.length
-            ? `${below.length} day${below.length === 1 ? "" : "s"} below her usual range: ${below.map((d) => keyShort(d.key)).join("; ")}.`
-            : "No days below her usual range."}
-        </p>
+        <p className="ch-sentence">{belowText}</p>
       ) : (
         <p className="ch-sentence">{BUILDING_TEXT}</p>
       )}

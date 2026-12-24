@@ -12,11 +12,13 @@ type Props = {
 };
 
 const PAD_X = 14; // keeps edge dots and tick labels inside the SVG
-const LANE = 8; // vertical distance between stacked dots
-const DOT = 9; // dot "diameter" used for overlap detection (px)
-const MAX_LANES = 9; // 0, ±1 … ±4; beyond that dots share lanes again
-const TICK_H = 18; // room for tick labels below the axis
-const TOP = 14; // room for the "now" label
+const COL = 10; // column width: taps closer than this share a column (dot ~8px + gap)
+const ROW = 9; // vertical step between stacked dots in a column
+const MAX_STACK = 12; // dots drawn per column; more are summarised as "+n"
+const NOW_ROW = 18; // row above the dots reserved for the "now" label (when shown)
+const TICK_H = 20; // room for tick labels below the axis
+const BELOW = 8; // the quiet-stretch shading continues a little below the axis
+const GAP_UP = 24; // height of the quiet-stretch shading above the axis
 
 const KIND_NAMES: Record<TapKind, [string, string]> = {
   kick: ["kick", "kicks"],
@@ -40,13 +42,6 @@ function hourTick(ms: number, tz: string): string {
   const { h } = localParts(ms, tz);
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return `${h12}${h < 12 ? "a" : "p"}`;
-}
-
-/** Lane order around the axis: 0, -1 (above), +1 (below), -2, +2, … */
-function laneOffset(lane: number): number {
-  if (lane === 0) return 0;
-  const k = Math.ceil(lane / 2);
-  return lane % 2 === 1 ? -k : k;
 }
 
 /** A tap marker centred on (x, y): ● kick, ◆ roll, ▲ other. */
@@ -88,15 +83,16 @@ function Legend() {
       ))}
       <span>
         <i className="sw tl-gap-sw" />
-        Longest quiet
+        Longest quiet stretch
       </span>
     </div>
   );
 }
 
 /**
- * Today's (or, before wake time, yesterday's) awake window as a horizontal axis
- * with one marker per tap, a "now" marker and the longest quiet stretch shaded.
+ * Today's (or, before wake time, yesterday's) awake window as a horizontal axis. Each tap
+ * is a marker on the axis; taps close together stack upwards in tidy columns. The longest
+ * quiet stretch is shaded and "now" is marked above the dots.
  */
 export default function TodayTimeline({ timeline, timezone, isToday }: Props) {
   const { ref, width } = useWidth<HTMLDivElement>();
@@ -107,7 +103,7 @@ export default function TodayTimeline({ timeline, timezone, isToday }: Props) {
   const span = Math.max(1, t1 - t0);
   const plotW = Math.max(60, width - PAD_X * 2);
   const xOf = (ms: number) =>
-    PAD_X + (Math.min(Math.max(ms, t0), t1) - t0) / span * plotW;
+    PAD_X + ((Math.min(Math.max(ms, t0), t1) - t0) / span) * plotW;
 
   const dayWord = isToday ? "today" : "yesterday";
   const taps = timeline.taps;
@@ -124,32 +120,30 @@ export default function TodayTimeline({ timeline, timezone, isToday }: Props) {
     );
   }
 
-  // Stack overlapping markers into lanes alternating above/below the axis.
-  const laneLastX: number[] = [];
-  const placed = taps.map((tap) => {
-    const x = xOf(new Date(tap.at).getTime());
-    let lane = laneLastX.findIndex((lx) => x - lx >= DOT);
-    if (lane === -1) {
-      if (laneLastX.length < MAX_LANES) {
-        lane = laneLastX.length;
-        laneLastX.push(x);
-      } else {
-        // All lanes busy: reuse the one whose last marker is furthest left.
-        lane = laneLastX.indexOf(Math.min(...laneLastX));
-      }
-    }
-    laneLastX[lane] = x;
-    return { ...tap, x, off: laneOffset(lane) };
-  });
-  const maxUp = Math.max(0, ...placed.map((p) => -p.off));
-  const maxDown = Math.max(0, ...placed.map((p) => p.off));
-  const halfBand = Math.max(maxUp, maxDown, 1) * LANE + 8;
-  const axisY = TOP + halfBand;
-  const height = axisY + halfBand + TICK_H;
+  // Snap each tap to a fixed-width column; taps in one column stack upwards from the
+  // axis in time order (oldest on the axis).
+  const maxCol = Math.round(plotW / COL);
+  const colStep = plotW / Math.max(1, maxCol);
+  const cols = new Map<number, { at: string; kind: TapKind }[]>();
+  for (const tap of taps) {
+    const c = Math.round((xOf(new Date(tap.at).getTime()) - PAD_X) / colStep);
+    const list = cols.get(c);
+    if (list) list.push(tap);
+    else cols.set(c, [tap]);
+  }
+  const colX = (c: number) => PAD_X + c * colStep;
+  const lengths = [...cols.values()].map((l) => l.length);
+  const tallest = Math.min(MAX_STACK, Math.max(...lengths));
+  const overflow = lengths.some((l) => l > MAX_STACK);
+  const stackH = Math.max(3, tallest) * ROW + (overflow ? 12 : 0);
+  const showNow = nowMs >= t0 && nowMs <= t1;
+  const NOW_H = showNow ? NOW_ROW : 6;
+  const axisY = NOW_H + stackH;
+  const height = axisY + BELOW + TICK_H;
 
   // Hour ticks every 3 h, on whole local hours from the first one inside the window.
   const startLocal = localParts(t0, tz);
-  const firstTick = t0 + (((60 - startLocal.m) % 60) * 60_000);
+  const firstTick = t0 + ((60 - startLocal.m) % 60) * 60_000;
   const ticks: number[] = [];
   for (let ms = firstTick; ms <= t1 + 1; ms += 3 * 3600_000) ticks.push(ms);
 
@@ -164,9 +158,10 @@ export default function TodayTimeline({ timeline, timezone, isToday }: Props) {
   const gapText = gap
     ? `Longest quiet stretch: ${formatDuration(gap.minutes * 60_000)} (${formatTime(gap.from, tz)} – ${formatTime(gap.to, tz)})`
     : null;
-  const showNow = nowMs >= t0 && nowMs <= t1;
   const nowX = xOf(nowMs);
   const visibleEnd = Math.min(t1, nowMs);
+  const gapX0 = gap ? xOf(new Date(gap.from).getTime()) : 0;
+  const gapX1 = gap ? xOf(new Date(gap.to).getTime()) : 0;
 
   const label =
     `Taps ${dayWord} between ${formatTime(timeline.start, tz)} and ${formatTime(timeline.end, tz)}: ` +
@@ -176,7 +171,6 @@ export default function TodayTimeline({ timeline, timezone, isToday }: Props) {
 
   return (
     <div ref={ref} className="chart-wrap">
-      <Legend />
       <svg
         className="chart-svg"
         width={width}
@@ -185,34 +179,32 @@ export default function TodayTimeline({ timeline, timezone, isToday }: Props) {
         role="img"
         aria-label={label}
       >
-        <rect
-          className="ch-well"
-          x={0}
-          y={axisY - halfBand}
-          width={width}
-          height={halfBand * 2}
-          rx={8}
-        />
         {gap && (
           <rect
             className="tl-gap"
-            x={xOf(new Date(gap.from).getTime())}
-            y={axisY - halfBand + 2}
-            width={Math.max(2, xOf(new Date(gap.to).getTime()) - xOf(new Date(gap.from).getTime()))}
-            height={halfBand * 2 - 4}
+            x={gapX0}
+            y={axisY - GAP_UP}
+            width={Math.max(2, gapX1 - gapX0)}
+            height={GAP_UP + BELOW}
             rx={3}
           />
         )}
-        {/* Elapsed part of the window solid, the rest dashed. */}
+        {/* Elapsed part of the window solid, the rest dotted. */}
         <line className="tl-axis" x1={xOf(t0)} x2={xOf(visibleEnd)} y1={axisY} y2={axisY} />
         {visibleEnd < t1 && (
-          <line className="tl-axis tl-axis-future" x1={xOf(visibleEnd)} x2={xOf(t1)} y1={axisY} y2={axisY} />
+          <line
+            className="tl-axis tl-axis-future"
+            x1={xOf(visibleEnd)}
+            x2={xOf(t1)}
+            y1={axisY}
+            y2={axisY}
+          />
         )}
         {ticks.map((ms) => {
           const x = xOf(ms);
           return (
             <g key={ms}>
-              <line className="tl-tick" x1={x} x2={x} y1={axisY - 3} y2={axisY + 3} />
+              <line className="tl-tick" x1={x} x2={x} y1={axisY + 2} y2={axisY + 6} />
               <text className="chart-text" x={x} y={height - 4} textAnchor="middle">
                 {hourTick(ms, tz)}
               </text>
@@ -221,28 +213,47 @@ export default function TodayTimeline({ timeline, timezone, isToday }: Props) {
         })}
         {showNow && (
           <g>
-            <line
-              className="tl-now"
-              x1={nowX}
-              x2={nowX}
-              y1={TOP - 2}
-              y2={axisY + halfBand}
-            />
+            <line className="tl-now" x1={nowX} x2={nowX} y1={NOW_H - 3} y2={axisY + BELOW} />
             <text
               className="chart-text tl-now-label"
-              x={Math.min(Math.max(nowX, PAD_X + 8), width - PAD_X - 8)}
-              y={TOP - 4}
+              x={Math.min(Math.max(nowX, PAD_X + 10), width - PAD_X - 10)}
+              y={NOW_H - 6}
               textAnchor="middle"
             >
               now
             </text>
           </g>
         )}
-        {placed.map((p, i) => (
-          <TapShape key={`${p.at}-${i}`} kind={p.kind} x={p.x} y={axisY + p.off * LANE} />
-        ))}
+        {[...cols.entries()].map(([c, list]) => {
+          const x = colX(c);
+          return (
+            <g key={c}>
+              {list.slice(0, MAX_STACK).map((p, k) => (
+                <TapShape key={`${p.at}-${k}`} kind={p.kind} x={x} y={axisY - k * ROW} r={3.6} />
+              ))}
+              {list.length > MAX_STACK && (
+                <text
+                  className="chart-text tl-more"
+                  x={x}
+                  y={axisY - (MAX_STACK - 1) * ROW - 8}
+                  textAnchor="middle"
+                >
+                  +{list.length - MAX_STACK}
+                </text>
+              )}
+            </g>
+          );
+        })}
       </svg>
-      {gapText && <p className="small tl-gap-text">{gapText}</p>}
+      <Legend />
+      {gap && (
+        <p className="ch-sentence">
+          Longest quiet stretch: {formatDuration(gap.minutes * 60_000)}{" "}
+          <span className="nowrap">
+            ({formatTime(gap.from, tz)} – {formatTime(gap.to, tz)})
+          </span>
+        </p>
+      )}
     </div>
   );
 }

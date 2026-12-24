@@ -80,3 +80,23 @@ export function formatMinutes(min: number): string {
   if (h === 0) return `${m} min`;
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
+
+/**
+ * 3–5 "nice" gridline values covering [lo, hi] (not anchored at 0), for charts zoomed to
+ * their data. Never goes below `floor` (default 0).
+ */
+export function niceDomain(lo: number, hi: number, count = 3, floor = 0): number[] {
+  const a = Math.min(lo, hi);
+  const b = Math.max(lo, hi) > a ? Math.max(lo, hi) : a + 1;
+  const raw = (b - a) / count;
+  const pow = 10 ** Math.floor(Math.log10(raw));
+  const step =
+    [1, 2, 2.5, 5, 10].map((f) => f * pow).find((s) => s >= raw) ?? 10 * pow;
+  const start = Math.max(floor, Math.floor(a / step) * step);
+  const ticks: number[] = [];
+  for (let v = start; v < b + step * 0.999; v += step) {
+    ticks.push(Math.round(v * 100) / 100);
+  }
+  if (ticks.length < 2) ticks.push(Math.round((start + step) * 100) / 100);
+  return ticks;
+}

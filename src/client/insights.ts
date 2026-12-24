@@ -108,3 +108,10 @@ export function flagLowDays(
   }
   return flagged;
 }
+
+/** "20 Dec" for a day key (chart end labels and the range sentence). */
+export function keyDayMonth(key: string): string {
+  const [, m, d] = key.split("-").map(Number);
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return `${d} ${months[m - 1]}`;
+}

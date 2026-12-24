@@ -238,7 +238,7 @@ export default function DoctorSummaryPage() {
                   the previous 2 weeks); thin line = median; hollow dark points
                   = days below the band.
                 </p>
-                <NormalRange range={data.range} />
+                <NormalRange range={data.range} detailed />
               </section>
 
               <section className="lk-card sum-section keep">
