@@ -1,0 +1,59 @@
+/* Log screen (src/app/page.tsx). Tokens only; shared pieces live in globals.css. */
+
+/* Big status line on a card: "All caught up", the pending hour's time. */
+.log-status,
+.log-pending__title {
+  font: var(--type-title-2);
+  margin: 0;
+}
+.log-sub {
+  font: var(--type-subhead);
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+.log-sub__em {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* Save hour / Didn't track this hour. */
+.log-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}
+
+/* The next pending hour slides in after a save. */
+.log-pending--enter {
+  animation: log-slide-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes log-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes log-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Recent: the list's own rows reach the card's edges like the reference. */
+.log-recent {
+  margin: calc(var(--space-1) * -1) 0 calc(var(--space-2) * -1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .log-pending--enter {
+    animation: log-fade-in 200ms ease-out both;
+  }
+}

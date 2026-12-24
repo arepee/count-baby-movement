@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { api, ApiError, errorMessage } from "@/client/api";
+import { cx } from "@/components/ui/cx";
+import "./login.css";
 
 function normalize(raw: string): string {
   return raw.replace(/\D/g, "").slice(0, 4);
@@ -27,16 +29,21 @@ export default function LoginPage() {
       window.location.replace("/");
     } catch (e) {
       // 401 → wrong code; anything else (e.g. 429 "Too many attempts…") shows the server message.
-      setError(e instanceof ApiError && e.status === 401 ? "Wrong code" : errorMessage(e));
+      setError(e instanceof ApiError && e.status === 401 ? "That code doesn't match." : errorMessage(e));
       setCode("");
       setShake(false);
       // restart the animation
       requestAnimationFrame(() => setShake(true));
       busyRef.current = false;
       setBusy(false);
-      setTimeout(() => inputRef.current?.focus(), 0);
     }
   };
+  // Back to the field after a failed try, once it's enabled again (focusing from the catch
+  // above could run while the input was still disabled).
+  useEffect(() => {
+    if (!busy && error) inputRef.current?.focus();
+  }, [busy, error]);
+
   const submitRef = useRef(submit);
   submitRef.current = submit;
 
@@ -61,11 +68,15 @@ export default function LoginPage() {
     if (document.activeElement !== el) el.focus();
   }, []);
 
+  const errorId = "login-error";
   return (
-    <div className="login">
-      <h1>Baby Movement</h1>
-      <p className="muted">Enter your 4-digit code</p>
+    <div className="login login-screen">
+      <div className="login-screen__head">
+        <h1>Welcome back</h1>
+        <p className="login-screen__lead">Enter your 4-digit code.</p>
+      </div>
       <form
+        className="login-screen__form"
         onSubmit={(e) => {
           e.preventDefault();
           const v = normalize(inputRef.current?.value ?? code);
@@ -74,7 +85,8 @@ export default function LoginPage() {
       >
         <input
           ref={inputRef}
-          className={shake ? "code-input shake" : "code-input"}
+          // Shakes once on a wrong code (dropped under Reduce Motion in globals.css).
+          className={cx("lk-code", error && "lk-code--error", shake && "shake")}
           onAnimationEnd={() => setShake(false)}
           type="password"
           inputMode="numeric"
@@ -84,6 +96,7 @@ export default function LoginPage() {
           autoFocus
           aria-label="4-digit code"
           aria-invalid={error ? true : undefined}
+          aria-describedby={errorId}
           value={code}
           disabled={busy}
           onChange={(e) => handleValue(e.currentTarget.value)}
@@ -94,10 +107,10 @@ export default function LoginPage() {
             if (v !== code) handleValue(v);
           }}
         />
+        <p id={errorId} className="error login-screen__error" role="alert">
+          {busy ? "" : error}
+        </p>
       </form>
-      <p className="error" role="alert" style={{ minHeight: "1.4em" }}>
-        {busy ? "" : error}
-      </p>
     </div>
   );
 }

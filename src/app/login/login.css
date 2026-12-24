@@ -1,0 +1,33 @@
+/* Login (src/app/login/page.tsx): large title, the code field, one error line beneath.
+   `.login` (globals.css) gives the no-tab-bar padding; this lays the screen out like
+   ScreenLogin: top-aligned, left-aligned, in reach of the keyboard. */
+.login.login-screen {
+  min-height: 0;
+  align-items: stretch;
+  justify-content: flex-start;
+  text-align: left;
+  gap: var(--space-6);
+  padding-top: var(--space-11);
+}
+.login-screen__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.login-screen__lead {
+  font: var(--type-body);
+  color: var(--ink-muted);
+}
+.login-screen__form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.login-screen .lk-code--error {
+  border-color: var(--danger);
+}
+.login-screen__error {
+  /* Keeps its line so the field doesn't jump when the message appears. */
+  min-height: 1.4em;
+}

@@ -7,9 +7,11 @@ import {
   dayKey,
   deviceTimezone,
   entryDayKey,
+  formatCompactRange,
   formatDuration,
-  formatSlotLabel,
+  formatSlotRange,
   formatTime,
+  formatWeekday,
   sumTotals,
 } from "@/client/format";
 import type { Counts, Entry, Slot, StateResponse, Tap } from "@/client/types";
@@ -18,7 +20,8 @@ import EntryCounts from "@/components/EntryCounts";
 import LiveTaps from "@/components/LiveTaps";
 import NotificationCard from "@/components/NotificationCard";
 import TodayTaps from "@/components/TodayTaps";
-import { NavBar } from "@/components/ui/NavBar";
+import { Banner, Button, Card, NavBar, Totals } from "@/components/ui";
+import "./log.css";
 
 const REFRESH_MS = 60_000;
 const TICK_MS = 15_000;
@@ -36,6 +39,8 @@ export default function LogPage() {
   const setupPromise = useRef<Promise<unknown> | null>(null);
   // True while live-tap requests are queued/in flight (see LiveTaps).
   const tapsBusy = useRef(false);
+  // The first pending hour shown on this visit (null: none); later ones slide in after a save.
+  const [firstPending, setFirstPending] = useState<string | null | undefined>(undefined);
 
   const load = useCallback(async () => {
     const id = ++reqId.current;
@@ -164,17 +169,19 @@ export default function LogPage() {
 
   const onTapsSettled = useCallback(() => void load(), [load]);
 
+  if (data && firstPending === undefined) setFirstPending(data.pending[0]?.start ?? null);
+
   if (!data) {
     return (
       <>
         <NavBar title="Log" />
         {loadError ? (
-          <div className="card">
+          <Card>
             <p className="error">{loadError}</p>
-            <button type="button" className="btn" onClick={() => void load()}>
+            <Button variant="gray" block onClick={() => void load()}>
               Retry
-            </button>
-          </div>
+            </Button>
+          </Card>
         ) : (
           <p className="muted">Loading…</p>
         )}
@@ -185,40 +192,51 @@ export default function LogPage() {
   const tz = data.settings.timezone;
   const pending = data.pending;
 
+  const rightNow = (
+    <LiveTaps
+      current={data.current}
+      live={data.live ?? ZERO}
+      lastTap={data.lastTap ?? null}
+      todayTaps={data.todayTaps ?? []}
+      recent={data.recent}
+      tz={tz}
+      nowMs={serverNow}
+      skewMs={skew}
+      busyRef={tapsBusy}
+      onTapConfirmed={onTapConfirmed}
+      onTapRemoved={onTapRemoved}
+      onSettled={onTapsSettled}
+    />
+  );
+
+  // Backlog: the banner and the oldest pending hour come first, Right now stays beneath.
+  // Caught up: Right now first, then the status, today's totals and recent entries.
   return (
     <>
       <NavBar title="Log" />
       {loadError && <p className="error">{loadError}</p>}
-      <LiveTaps
-        current={data.current}
-        live={data.live ?? ZERO}
-        lastTap={data.lastTap ?? null}
-        todayTaps={data.todayTaps ?? []}
-        recent={data.recent}
-        tz={tz}
-        nowMs={serverNow}
-        skewMs={skew}
-        busyRef={tapsBusy}
-        onTapConfirmed={onTapConfirmed}
-        onTapRemoved={onTapRemoved}
-        onSettled={onTapsSettled}
-      />
       {pending.length > 0 ? (
         <>
-          <div className="banner">
+          <Banner variant="backlog" strong>
             {pending.length} {pending.length === 1 ? "hour" : "hours"} to log
-          </div>
+          </Banner>
           <PendingEditor
             key={pending[0].start}
             slot={pending[0]}
             prefill={data.prefill?.[pending[0].start]}
             tz={tz}
+            more={pending.length > 1}
+            enter={pending[0].start !== firstPending}
             onSaved={onSaved}
             onStale={load}
           />
+          {rightNow}
         </>
       ) : (
-        <CaughtUp data={data} tz={tz} remainingMs={currentEnd - serverNow} nowMs={serverNow} />
+        <>
+          {rightNow}
+          <CaughtUp data={data} tz={tz} remainingMs={currentEnd - serverNow} nowMs={serverNow} />
+        </>
       )}
       <NotificationCard />
     </>
@@ -229,6 +247,8 @@ function PendingEditor({
   slot,
   prefill,
   tz,
+  more,
+  enter,
   onSaved,
   onStale,
 }: {
@@ -236,6 +256,10 @@ function PendingEditor({
   /** Counts from this hour's live taps, if any. */
   prefill: Counts | undefined;
   tz: string;
+  /** More hours wait after this one (oldest first). */
+  more: boolean;
+  /** Slide in (the next hour after a save), rather than appear with the page. */
+  enter: boolean;
   onSaved: (slot: Slot, entry: Entry) => void;
   onStale: () => void;
 }) {
@@ -271,14 +295,21 @@ function PendingEditor({
     }
   };
 
+  const night = slot.isSleep;
+  const sub = night
+    ? `${formatSlotRange(slot, tz)} · One entry for the whole night`
+    : `${formatWeekday(slot.start, tz)}${more ? " · Oldest hour first" : ""}`;
+
   return (
-    <div className="card">
+    <Card className={enter ? "log-pending log-pending--enter" : "log-pending"} aria-labelledby="log-pending-title">
       <div>
-        <div className="slot-label">{formatSlotLabel(slot, tz)}</div>
-        {slot.isSleep && <p className="muted small">One entry for the whole night</p>}
+        <h2 id="log-pending-title" className="log-pending__title tabular">
+          {night ? "Night" : formatCompactRange(slot, tz)}
+        </h2>
+        <p className="log-sub">{sub}</p>
         {tapTotal > 0 && (
-          <p className="muted small">
-            From {tapTotal} {tapTotal === 1 ? "tap" : "taps"} — add any you missed
+          <p className="log-sub">
+            From {tapTotal} {tapTotal === 1 ? "tap" : "taps"}, add any you missed
           </p>
         )}
       </div>
@@ -290,26 +321,16 @@ function PendingEditor({
         }}
         disabled={saving !== null}
       />
-      <div className="btn-col">
-        <button
-          type="button"
-          className="btn primary big block"
-          disabled={saving !== null}
-          onClick={() => void submit(false)}
-        >
-          {saving === "save" ? "Saving…" : "Save"}
-        </button>
-        <button
-          type="button"
-          className="btn block"
-          disabled={saving !== null}
-          onClick={() => void submit(true)}
-        >
-          {saving === "skip" ? "Saving…" : "Didn't track"}
-        </button>
+      <div className="log-actions">
+        <Button block disabled={saving !== null} onClick={() => void submit(false)}>
+          {saving === "save" ? "Saving…" : night ? "Save night" : "Save hour"}
+        </Button>
+        <Button variant="gray" block disabled={saving !== null} onClick={() => void submit(true)}>
+          {saving === "skip" ? "Saving…" : night ? "Didn't track the night" : "Didn't track this hour"}
+        </Button>
       </div>
       {error && <p className="error">{error}</p>}
-    </div>
+    </Card>
   );
 }
 
@@ -333,57 +354,53 @@ function CaughtUp({
   return (
     <>
       {/* The slot itself is labelled on the Right now card above; here just when it can be logged. */}
-      <div className="card">
+      <Card variant="done" aria-labelledby="log-done-title">
         <div>
-          <div className="big-status">All caught up</div>
-          <p className="muted">
+          <h2 id="log-done-title" className="log-status">
+            All caught up
+          </h2>
+          <p className="log-sub">
             {cur.isSleep ? "Log the night after " : "Log this hour in "}
-            <span className="tabular">
+            <b className="log-sub__em tabular">
               {cur.isSleep ? formatTime(cur.end, tz) : formatDuration(remainingMs)}
-            </span>
+            </b>
           </p>
         </div>
-        <div>
-          <h2 className="sub-head">Today</h2>
-          <div className="totals">
-            <div>
-              <div className="num">{totals.kicks}</div>
-              <div className="lbl">Kicks</div>
-            </div>
-            <div>
-              <div className="num">{totals.rolls}</div>
-              <div className="lbl">Rolls</div>
-            </div>
-            <div>
-              <div className="num">{totals.other}</div>
-              <div className="lbl">Other</div>
-            </div>
-          </div>
-        </div>
-      </div>
+      </Card>
+
+      <Card title="Today">
+        <Totals counts={totals} label="Today's totals" />
+      </Card>
 
       <TodayTaps taps={data.todayTaps ?? []} tz={tz} />
 
       {data.recent.length > 0 && (
-        <div className="card">
-          <div className="card-head">
-            <h2>Recent</h2>
+        <Card
+          title="Recent"
+          headerRight={
             <Link href="/history" className="head-link">
-              History
+              See all
             </Link>
-          </div>
-          <ul className="list">
+          }
+        >
+          <ul className="lk-entries log-recent">
             {data.recent.slice(0, 6).map((e) => (
-              <li key={e.id} className="entry-row" style={{ cursor: "default" }}>
-                <span className="entry-time">
-                  {formatSlotLabel({ start: e.slotStart, end: e.slotEnd, isSleep: e.isSleep }, tz)}
-                </span>
+              <li key={e.id} className="lk-entry">
+                <span className="lk-entry__time tabular">{recentLabel(e, tz, today)}</span>
                 <EntryCounts entry={e} />
               </li>
             ))}
           </ul>
-        </div>
+        </Card>
       )}
     </>
   );
+}
+
+/** "5:30–6:30 PM" for today's hours; "Wed 5:30–6:30 PM" earlier; "Night · 11:30 PM–7:30 AM". */
+function recentLabel(e: Entry, tz: string, today: string): string {
+  const slot = { start: e.slotStart, end: e.slotEnd, isSleep: e.isSleep };
+  if (e.isSleep) return `Night · ${formatCompactRange(slot, tz)}`;
+  const range = formatCompactRange(slot, tz);
+  return entryDayKey(e, tz) === today ? range : `${formatWeekday(e.slotStart, tz)} ${range}`;
 }

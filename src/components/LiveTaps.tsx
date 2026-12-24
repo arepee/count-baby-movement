@@ -282,7 +282,7 @@ function TapButton({ kind, count, onTap }: { kind: TapKind; count: number; onTap
     <button
       type="button"
       className={`lk-tap${pressed ? " is-pressed" : ""}`}
-      aria-label={`${label} — ${count} this hour`}
+      aria-label={`${label}, ${count} this hour`}
       onPointerDown={() => setPressed(true)}
       onPointerUp={() => setPressed(false)}
       onPointerCancel={() => setPressed(false)}
