@@ -98,6 +98,14 @@ export default function NormalRange({ range }: Props) {
         role="img"
         aria-label={aria}
       >
+        <rect
+          className="ch-well"
+          x={LEFT}
+          y={TOP - 4}
+          width={Math.max(0, width - LEFT - RIGHT)}
+          height={PLOT_H + 4}
+          rx={6}
+        />
         {ticks.map((v) => (
           <g key={v}>
             <line
@@ -188,7 +196,15 @@ export default function NormalRange({ range }: Props) {
           </>
         )}
       </div>
-      {!hasBand && <p className="muted small">{BUILDING_TEXT}</p>}
+      {hasBand ? (
+        <p className="ch-sentence">
+          {below.length
+            ? `${below.length} day${below.length === 1 ? "" : "s"} below her usual range: ${below.map((d) => keyShort(d.key)).join("; ")}.`
+            : "No days below her usual range."}
+        </p>
+      ) : (
+        <p className="ch-sentence">{BUILDING_TEXT}</p>
+      )}
     </div>
   );
 }

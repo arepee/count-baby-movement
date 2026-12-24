@@ -185,6 +185,14 @@ export default function TodayTimeline({ timeline, timezone, isToday }: Props) {
         role="img"
         aria-label={label}
       >
+        <rect
+          className="ch-well"
+          x={0}
+          y={axisY - halfBand}
+          width={width}
+          height={halfBand * 2}
+          rx={8}
+        />
         {gap && (
           <rect
             className="tl-gap"

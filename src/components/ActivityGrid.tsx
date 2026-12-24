@@ -162,15 +162,19 @@ export default function ActivityGrid({ grid, hourAvg, settings }: Props) {
         </span>
       </div>
       <div className="hg-legend" aria-hidden="true">
-        <span>Less</span>
-        <i className="hg-sw l0" />
-        <i className="hg-sw l1" />
-        <i className="hg-sw l2" />
-        <i className="hg-sw l3" />
-        <i className="hg-sw l4" />
-        <span>More</span>
-        <i className="hg-sw none" />
-        <span>Not logged</span>
+        <span className="hg-legend__group">
+          <span>Less</span>
+          <i className="hg-sw l0" />
+          <i className="hg-sw l1" />
+          <i className="hg-sw l2" />
+          <i className="hg-sw l3" />
+          <i className="hg-sw l4" />
+          <span>More</span>
+        </span>
+        <span className="hg-legend__group">
+          <i className="hg-sw none" />
+          <span>Not logged</span>
+        </span>
       </div>
     </div>
   );

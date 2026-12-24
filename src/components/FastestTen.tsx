@@ -85,6 +85,14 @@ export default function FastestTen({ days, todayKey }: Props) {
         role="img"
         aria-label={aria}
       >
+        <rect
+          className="ch-well"
+          x={LEFT}
+          y={TOP}
+          width={Math.max(0, width - LEFT - RIGHT)}
+          height={PLOT_H}
+          rx={6}
+        />
         {ticks.map((v) => (
           <g key={v}>
             <line

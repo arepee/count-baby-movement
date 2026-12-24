@@ -1,0 +1,154 @@
+/* Insights tab + the charts it shares with the doctor summary (imported by both pages).
+   Tokens only; chart colours come from the chart/heat/range tokens in globals.css. */
+
+/* ---------- Text ---------- */
+.ins-hint,
+.ins-note {
+  font: var(--type-footnote);
+  color: var(--ink-muted);
+}
+.ins-usual {
+  font: var(--type-subhead);
+  color: var(--ink-muted);
+}
+.ins-usual b {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* ---------- Weekly ---------- */
+.ins-weeks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ins-week {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--space-11);
+}
+.ins-week + .ins-week {
+  border-top: 1px solid var(--line);
+}
+.ins-week__label {
+  font: var(--type-subhead);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ins-week__bar {
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--surface-sunken);
+  overflow: hidden;
+}
+.ins-week__bar > span {
+  display: block;
+  height: 100%;
+  background: var(--chart-kick);
+  border-radius: var(--radius-full);
+}
+.ins-week__val {
+  min-width: 4rem;
+  text-align: right;
+  font: var(--type-headline);
+  font-family: var(--font-rounded);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ins-week__unit {
+  font: var(--type-footnote);
+  color: var(--ink-muted);
+}
+
+/* ---------- Shared chart pieces ---------- */
+/* Plot well: the sunken ground behind each SVG plot area. */
+.ch-well {
+  fill: var(--surface-sunken);
+}
+/* The sentence under a chart that states what it shows in words. */
+.ch-sentence {
+  font: var(--type-footnote);
+  color: var(--ink-muted);
+}
+.chart-wrap {
+  gap: var(--space-2);
+}
+.chart-wrap .chart-legend {
+  font: var(--type-footnote);
+}
+.chart-wrap > p.small {
+  font: var(--type-footnote);
+}
+
+/* ---------- Active hours grid ---------- */
+.hgrid {
+  gap: 3px;
+}
+.hg-row {
+  column-gap: 2px;
+}
+.hg-cell,
+.hg-night {
+  height: 18px;
+  border-radius: 4px;
+}
+.hg-night {
+  line-height: 18px;
+  font-weight: 600;
+}
+.hg-label,
+.hg-tick,
+.hg-night-head {
+  font-family: var(--font-sans);
+  font-size: 11px;
+}
+.hg-tick {
+  font-size: 10px;
+}
+.hg-avg {
+  margin-top: var(--space-1);
+  padding-top: var(--space-2);
+}
+.hg-legend {
+  gap: var(--space-1) 6px;
+  margin-top: var(--space-3);
+  font: var(--type-footnote);
+}
+.hg-sw {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.hg-sw.none {
+  margin-left: var(--space-3);
+}
+
+@media (max-width: 359px) {
+  .hg-row {
+    column-gap: 1px;
+  }
+  .hg-label,
+  .hg-night-head {
+    font-size: 10px;
+  }
+  .hg-tick {
+    font-size: 9px;
+  }
+}
+
+.hg-legend {
+  column-gap: var(--space-4);
+}
+.hg-legend__group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+.hg-legend__group .hg-sw.none {
+  margin-left: 0;
+}
