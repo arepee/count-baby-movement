@@ -58,6 +58,7 @@ Everything is typed. Read the props in each file. Import from the barrel or stra
 
 - Make it the first child of the page fragment, so it is a direct child of `.app`. The bar is `position: sticky` and bleeds into the top safe area.
 - A tab root gets a large title that collapses into an inline title on a `material` bar on scroll. `back` makes a pushed screen with a compact centred `<h1>` and a chevron.
+- Below 360px a pushed screen shows only the back chevron; the label stays as the link's accessible name, so it never runs into the centred title.
 - Use at most one trailing action. `NavBarIconButton` renders an `<a>` for `/api/*` or `download` links, a `Link` for app routes, and otherwise a button.
 - It is already wired on Log, History, Insights and Settings.
 
@@ -138,6 +139,7 @@ Everything is typed. Read the props in each file. Import from the barrel or stra
 
 - Renders in a portal with `role="dialog"` and `aria-modal`.
 - Escape or a tap on the scrim calls `onClose`.
+- Modals stack: when a ConfirmationDialog opens over a Sheet, only the top-most one handles Escape and the Tab trap, so `onClose` needs no guard for an open confirm.
 - Tab focus is trapped. The first control (or one marked `data-autofocus`) gets focus, and focus returns to the trigger on close.
 - Locks page scroll. Slides up in 320ms and fades under Reduce Motion.
 - Swipe-to-dismiss is not implemented.
@@ -164,7 +166,7 @@ if (await confirm({ message: "This removes the 2:30 – 3:30 pm entry. The hour 
 
 - Available: `IconLog`, `IconHistory`, `IconInsights`, `IconSettings`, `IconChevronLeft`, `IconChevronRight`, `IconShare`, `IconInfo`, `IconBell`, `IconCheck`.
 - All take `size` and `strokeWidth`.
-- They are app-drawn stroke glyphs. Use icons only in the tab bar, the nav bar and banners. Never use SF Symbols.
+- They are app-drawn glyphs: the four tab icons are filled, the rest are stroke. Use icons only in the tab bar, the nav bar and banners. Never use SF Symbols.
 
 ### cx
 
@@ -179,23 +181,11 @@ if (await confirm({ message: "This removes the 2:30 – 3:30 pm entry. The hour 
 - **TodayTaps:** collapsible `lk-collapse` with a rotating chevron.
 - **Charts:** recoloured to the chart, heat and range tokens. The print rules keep the doctor summary readable in grayscale.
 
-## Legacy classes still in `globals.css`
+## Old class names
 
-These are restyled onto the tokens so the current screens look right. Each screen should move to the primitives, after which the matching block in the "LEGACY" section of `globals.css` can be deleted:
+The pre-design-system classes (`.card`, `.banner`, `.btn`, `.list`, `.entry-row`, `.field`, `.input`, `.day-head`, `.edit-panel`, `.chart`, `.seg-*`, `.week-*` and the rest) have been removed from `globals.css`. Use the primitives and `lk-*` classes above. Two plain class names are still shared: `.head-link` (a card header link with a 44px target, Log's "See all") and `.shake` (the login code's wrong-code shake, dropped under Reduce Motion).
 
-| Legacy | Replace with |
-|---|---|
-| `.card`, `.card.hint` | `Card` (`lk-card`, `lk-card--hint`) |
-| `.banner` (backlog), `.notice` (Insights note) | `Banner variant="backlog"` / `variant="info"` |
-| `.btn`, `.primary`, `.danger`, `.confirm`, `.block`, `.btn-row`, `.btn-col` | `Button` / `buttonClass` (+ `useConfirm` instead of two-tap delete) |
-| `.list`, `.entry-row`, `.entry-time`, `.entry-counts`, `.tag` | `lk-entries`, `lk-entry`, `lk-entry__time` (EntryCounts already uses the new classes) |
-| `.field`, `.input`, `.row-2`, `.date-row` | `ListGroup` + `FieldRow` |
-| `.day-head`, `.card-head`, `.head-link`, `.day-totals`, `.edit-panel` | `Card title/headerRight`, `NavBar`; the edit panel becomes a `Sheet` |
-| `.slot-label`, `.big-status`, `.sub-head`, `.totals`, `.today-total` | `font: var(--type-title-2)`, `Totals`, `lk-hero` |
-| `.preg-week` | `NavBar subtitle` (Insights now does this; the class is unused there) |
-| `.code-input` | `lk-code` (same style) |
-
-No old CSS variable names remain (`--fg`, `--muted`, `--accent*`, `--border`, `--cell-*`, `--radius` and `--nav-h` have all been removed), so use only the token names above. `BottomNav.tsx` has been deleted and replaced by `TabBar.tsx`.
+No old CSS variable names remain (`--fg`, `--muted`, `--accent*`, `--border`, `--cell-*`, `--radius` and `--nav-h` have all been removed), so use only the token names above.
 
 ## Rules worth repeating
 
@@ -203,5 +193,6 @@ No old CSS variable names remain (`--fg`, `--muted`, `--accent*`, `--border`, `-
 - Cards and lists are flat: no borders or shadows.
 - Tints are grounds, and text on them is `ink`.
 - Every target is at least 44px. Use a press that dims, not one that bounces.
+- Times are written "3:30 pm": lowercase meridiem with a non-breaking space (`formatTime` in `src/client/format.ts`). Push notification text and the CSV export are server-side and keep "PM".
 - Never colour a count to say it is high or low. Don't edit the care sentences on Insights.
 - The doctor summary stays light (`:root:has(.summary)` forces the light tokens) and must print in grayscale.

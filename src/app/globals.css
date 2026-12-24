@@ -397,6 +397,27 @@ a {
   font: var(--type-body);
   text-decoration: none;
   white-space: nowrap;
+  max-width: 100%;
+}
+.lk-nav__backlabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* At 320–359px the back label would run into the centred title: keep the chevron only
+   (the label stays as the link's accessible name). */
+@media (max-width: 359px) {
+  .lk-nav--pushed .lk-nav__backlabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .lk-nav__back {
+    min-width: var(--space-11);
+  }
 }
 .lk-nav__back:active,
 .lk-nav__action:active,
@@ -1145,32 +1166,27 @@ a {
 }
 
 /* ---------- Totals ---------- */
-.lk-totals,
-.totals {
+.lk-totals {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--space-2);
   text-align: center;
 }
-.lk-totals__num,
-.totals .num {
+.lk-totals__num {
   font: var(--type-title-1);
   font-variant-numeric: tabular-nums;
 }
-.lk-totals__label,
-.totals .lbl {
+.lk-totals__label {
   font: var(--type-footnote);
   color: var(--ink-muted);
 }
-.lk-hero,
-.today-total {
+.lk-hero {
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
   flex-wrap: wrap;
 }
-.lk-hero__num,
-.today-total .num {
+.lk-hero__num {
   font: var(--type-count-hero);
   font-variant-numeric: tabular-nums;
 }
@@ -1212,20 +1228,17 @@ button.lk-entry {
   flex: 1;
   min-width: 0;
 }
-.lk-entry__counts,
-.entry-counts {
+.lk-entry__counts {
   font: var(--type-subhead);
   color: var(--ink-muted);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.lk-entry__counts b,
-.entry-counts b {
+.lk-entry__counts b {
   color: var(--ink);
   font-weight: 700;
 }
-.lk-tag,
-.tag {
+.lk-tag {
   display: inline-block;
   font: var(--type-caption);
   font-weight: 600;
@@ -1301,163 +1314,11 @@ button.lk-entry {
 }
 
 /* ==========================================================================
-   LEGACY app classes, restyled onto the tokens so screens render until each
-   screen migrates to the primitives. Remove a block once no page uses it.
+   Small shared pieces
    ========================================================================== */
 
-/* .card → lk-card */
-.card {
-  background: var(--surface);
-  border-radius: var(--radius-lg);
-  padding: var(--space-4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-}
-.card.hint {
-  color: var(--ink-muted);
-  gap: var(--space-2);
-}
-.card.hint strong {
-  color: var(--ink);
-}
-.card.hint .btn {
-  margin-top: var(--space-1);
-}
-
-/* .banner (backlog count) → Banner variant="backlog" */
-.banner {
-  background: var(--amber-tint);
-  color: var(--ink);
-  border-radius: var(--radius-md);
-  padding: var(--space-3) var(--space-4);
-  font: var(--type-callout);
-  font-weight: 700;
-}
-/* .notice (Insights note) → Banner variant="info" */
-.notice {
-  background: var(--plum-tint);
-  color: var(--ink);
-  border-radius: var(--radius-md);
-  padding: var(--space-3) var(--space-4);
-  font: var(--type-callout);
-  font-weight: 600;
-}
-
-.slot-label,
-.big-status {
-  font: var(--type-title-2);
-}
-.sub-head {
-  font: var(--type-footnote);
-  font-weight: 600;
-  color: var(--ink-muted);
-  margin: 0 0 var(--space-1);
-}
-
-/* .btn → lk-button (gray), .primary → filled, .danger → destructive */
-.btn {
-  appearance: none;
-  border: 0;
-  background: var(--fill);
-  color: var(--plum);
-  font: var(--type-headline);
-  min-height: 50px;
-  padding: var(--space-2) var(--space-5);
-  border-radius: var(--radius-full);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-  touch-action: manipulation;
-  max-width: 100%;
-  text-align: center;
-  overflow-wrap: anywhere;
-  transition: opacity 0.1s ease;
-}
-.btn:active:not(:disabled) {
-  opacity: 0.6;
-}
-.btn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.btn.primary {
-  background: var(--plum);
-  color: var(--on-plum);
-}
-.btn.danger {
-  background: var(--danger-tint);
-  color: var(--danger);
-}
-.btn.danger.confirm {
-  background: var(--danger);
-  color: var(--on-danger);
-}
-.btn.block {
-  width: 100%;
-}
-.btn-row {
-  display: flex;
-  gap: var(--space-2);
-}
-.btn-row > .btn {
-  flex: 1;
-}
-.btn-col {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-/* .list / .entry-row → lk-entries / lk-entry */
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-}
-.list > li + li {
-  border-top: 1px solid var(--line);
-}
-.entry-row {
-  appearance: none;
-  width: 100%;
-  min-height: 52px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: 10px 2px;
-  border: none;
-  background: transparent;
-  color: var(--ink);
-  font: var(--type-body);
-  text-align: left;
-  cursor: pointer;
-}
-.entry-row:disabled {
-  cursor: default;
-}
-.entry-time {
-  flex: 1;
-  min-width: 0;
-}
-
-.day-head,
-.card-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-2);
-}
-.day-head {
-  align-items: baseline;
-}
-/* Header link with a full 44px+ tap target that doesn't grow the header. */
+/* ---------- Card header link (Log "See all") ----------
+   A full 44px+ tap target that doesn't grow the header. */
 .head-link {
   display: inline-flex;
   align-items: center;
@@ -1473,72 +1334,6 @@ button.lk-entry {
 .head-link:focus-visible {
   outline-offset: -3px;
 }
-.day-totals {
-  font: var(--type-subhead);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-muted);
-}
-.edit-panel {
-  padding: var(--space-2) 0 14px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-/* .field / .input → FieldRow in a ListGroup */
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-.field label {
-  font: var(--type-headline);
-}
-.input {
-  appearance: none;
-  width: 100%;
-  min-height: 48px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-md);
-  background: var(--bg);
-  color: var(--ink);
-  min-width: 0;
-  max-width: 100%;
-}
-input.input[type="time"],
-input.input[type="date"] {
-  display: block;
-  -webkit-appearance: none;
-}
-input.input[type="time"]::-webkit-date-and-time-value,
-input.input[type="date"]::-webkit-date-and-time-value {
-  text-align: left;
-}
-.row-2 {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-3);
-}
-.date-row {
-  display: flex;
-  gap: var(--space-2);
-}
-.date-row .input {
-  flex: 1;
-}
-.row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-@media (max-width: 359px) {
-  .row-2 {
-    gap: var(--space-2);
-  }
-}
 
 /* ---------- Login (CodeInput) ---------- */
 .login {
@@ -1550,7 +1345,6 @@ input.input[type="date"]::-webkit-date-and-time-value {
   gap: var(--space-4);
   text-align: center;
 }
-.code-input,
 .lk-code {
   width: 200px;
   height: 72px;
@@ -1564,7 +1358,6 @@ input.input[type="date"]::-webkit-date-and-time-value {
   background: var(--surface);
   color: var(--ink);
 }
-.code-input:focus,
 .lk-code:focus {
   outline: 3px solid var(--plum);
   outline-offset: 1px;
@@ -1612,67 +1405,6 @@ input.input[type="date"]::-webkit-date-and-time-value {
   width: 10px;
   height: 10px;
   border-radius: 2px;
-}
-
-/* Daily chart (History): stacked bars */
-.chart {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--space-1);
-  height: 140px;
-}
-.chart-col {
-  flex: 1 1 0;
-  min-width: 0;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-}
-.chart-total,
-.chart-label {
-  font-size: 0.6471rem; /* 11px axis text */
-  line-height: 1.45;
-  color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.chart-label {
-  margin-top: var(--space-1);
-}
-.chart-bar {
-  width: 100%;
-  max-width: 28px;
-  min-height: 2px;
-  display: flex;
-  flex-direction: column;
-  border-radius: 3px 3px 0 0;
-  overflow: hidden;
-  background: var(--line);
-}
-.seg {
-  flex-basis: 0;
-}
-.sw-kicks,
-.seg-kicks {
-  background: var(--chart-kick);
-}
-.sw-rolls,
-.seg-rolls {
-  background: var(--chart-roll);
-}
-.sw-other,
-.seg-other {
-  background: var(--chart-other);
-}
-
-/* Insights */
-.preg-week {
-  font: var(--type-subhead);
-  font-weight: 600;
-  color: var(--plum);
-  white-space: nowrap;
 }
 
 /* Active hours grid: label + one column per awake hour (--hg-cols) + night column. */
@@ -1742,24 +1474,19 @@ input.input[type="date"]::-webkit-date-and-time-value {
 .hg-avg .hg-label {
   font-weight: 700;
 }
-.l0,
-.lk-h0 {
+.l0 {
   background: var(--heat-0);
 }
-.l1,
-.lk-h1 {
+.l1 {
   background: var(--heat-1);
 }
-.l2,
-.lk-h2 {
+.l2 {
   background: var(--heat-2);
 }
-.l3,
-.lk-h3 {
+.l3 {
   background: var(--heat-3);
 }
-.l4,
-.lk-h4 {
+.l4 {
   background: var(--heat-4);
 }
 .hg-night.l3,
@@ -1767,8 +1494,7 @@ input.input[type="date"]::-webkit-date-and-time-value {
   color: var(--on-plum);
 }
 /* Ended awake hour with no entry (or skipped): outlined. Not ended yet: blank. */
-.none,
-.lk-hnone {
+.none {
   background: transparent;
   box-shadow: inset 0 0 0 1px var(--line-strong);
 }
@@ -1794,38 +1520,6 @@ input.input[type="date"]::-webkit-date-and-time-value {
 }
 .hg-sw.none {
   margin-left: 10px;
-}
-
-/* Weekly averages */
-.week-row {
-  display: grid;
-  grid-template-columns: minmax(4.5rem, auto) minmax(0, 1fr) 4.2rem;
-  align-items: center;
-  gap: 10px;
-  min-height: var(--space-11);
-  padding: 6px 0;
-}
-.week-label {
-  font: var(--type-headline);
-  white-space: nowrap;
-}
-.week-bar {
-  height: 8px;
-  border-radius: var(--radius-full);
-  background: var(--heat-0);
-  overflow: hidden;
-}
-.week-bar > span {
-  display: block;
-  height: 100%;
-  background: var(--chart-kick);
-  border-radius: var(--radius-full);
-}
-.week-val {
-  text-align: right;
-  font-weight: 700;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
 
 /* Inline SVG charts */
@@ -1916,8 +1610,7 @@ input.input[type="date"]::-webkit-date-and-time-value {
 
 /* Her normal range */
 .nr-band,
-.nr-band-sw,
-.lk-range__band {
+.nr-band-sw {
   fill: var(--range-band);
   background: var(--range-band);
 }
@@ -2058,7 +1751,7 @@ input.input[type="date"]::-webkit-date-and-time-value {
   }
   .sum-table .d-note {
     display: block;
-    font-size: 0.65rem;
+    font-size: 0.7059rem;
     line-height: 1.1;
   }
 }
@@ -2083,11 +1776,9 @@ input.input[type="date"]::-webkit-date-and-time-value {
   .hg-night-head {
     font-size: 0.55rem;
   }
+  /* Cells stay at caption size; the header row shrinks at ≤340px (summary.css). */
   .sum-table {
-    font-size: 0.66rem;
-  }
-  .sum-table thead th {
-    font-size: 0.62rem;
+    font-size: 0.7059rem;
   }
   .sum-table th,
   .sum-table td {
@@ -2103,15 +1794,6 @@ input.input[type="date"]::-webkit-date-and-time-value {
   .desktop-only {
     display: block;
   }
-}
-.danger-zone {
-  box-shadow: inset 0 0 0 1px var(--danger);
-}
-.reset-step {
-  margin-top: var(--space-3);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
 }
 
 /* ==========================================================================
@@ -2149,8 +1831,6 @@ input.input[type="date"]::-webkit-date-and-time-value {
   }
   .lk-tabbar,
   .lk-nav__bar,
-  .no-print,
-  .btn,
   .lk-button {
     display: none !important;
   }
@@ -2256,7 +1936,6 @@ input.input[type="date"]::-webkit-date-and-time-value {
   .lk-tap,
   .lk-step,
   .lk-button,
-  .btn,
   .lk-tab,
   .lk-toggle,
   .lk-toggle::after,

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errorMessage } from "@/client/api";
-import { entryDayKey, formatDayHeading, formatTime, groupByDay, sumTotals } from "@/client/format";
+import { entryDayKey, formatDayHeading, formatSlotRange, groupByDay, sumTotals } from "@/client/format";
 import type { Entry, Settings } from "@/client/types";
 import DailyChart from "@/components/DailyChart";
 import EntryCounts from "@/components/EntryCounts";
@@ -156,7 +156,7 @@ export default function HistoryPage() {
                     <span className="lk-entry__time">
                       {e.isSleep && <span className="nowrap">Night ·</span>}
                       {e.isSleep ? " " : ""}
-                      <SlotRange start={e.slotStart} end={e.slotEnd} tz={tz} />
+                      {formatSlotRange({ start: e.slotStart, end: e.slotEnd, isSleep: e.isSleep }, tz)}
                     </span>
                     <EntryCounts entry={e} />
                     <IconChevronRight className="lk-listrow__chev" size={18} />
@@ -190,16 +190,6 @@ export default function HistoryPage() {
           onDeleted={onDeleted}
         />
       )}
-    </>
-  );
-}
-
-/** "11:30 PM – 7:30 AM", wrapping (if at all) only after the dash. */
-function SlotRange({ start, end, tz }: { start: string; end: string; tz: string }) {
-  return (
-    <>
-      <span className="nowrap">{formatTime(start, tz)} –</span>{" "}
-      <span className="nowrap">{formatTime(end, tz)}</span>
     </>
   );
 }

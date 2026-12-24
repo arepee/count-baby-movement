@@ -27,7 +27,7 @@ export default function TabBar() {
             className="lk-tab"
             aria-current={active ? "page" : undefined}
           >
-            <Icon className="lk-tab__icon" strokeWidth={active ? 2.25 : 2} />
+            <Icon className="lk-tab__icon" />
             <span className="lk-tab__label">{label}</span>
           </Link>
         );

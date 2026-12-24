@@ -7,7 +7,6 @@ import {
   dayKey,
   deviceTimezone,
   entryDayKey,
-  formatCompactRange,
   formatDuration,
   formatSlotRange,
   formatTime,
@@ -304,7 +303,7 @@ function PendingEditor({
     <Card className={enter ? "log-pending log-pending--enter" : "log-pending"} aria-labelledby="log-pending-title">
       <div>
         <h2 id="log-pending-title" className="log-pending__title tabular">
-          {night ? "Night" : formatCompactRange(slot, tz)}
+          {night ? "Night" : formatSlotRange(slot, tz)}
         </h2>
         <p className="log-sub">{sub}</p>
         {tapTotal > 0 && (
@@ -397,10 +396,10 @@ function CaughtUp({
   );
 }
 
-/** "5:30–6:30 PM" for today's hours; "Wed 5:30–6:30 PM" earlier; "Night · 11:30 PM–7:30 AM". */
+/** "5:30 – 6:30 pm" for today's hours; "Wed 5:30 – 6:30 pm" earlier; "Night · 11:30 pm – 7:30 am". */
 function recentLabel(e: Entry, tz: string, today: string): string {
   const slot = { start: e.slotStart, end: e.slotEnd, isSleep: e.isSleep };
-  if (e.isSleep) return `Night · ${formatCompactRange(slot, tz)}`;
-  const range = formatCompactRange(slot, tz);
+  if (e.isSleep) return `Night · ${formatSlotRange(slot, tz)}`;
+  const range = formatSlotRange(slot, tz);
   return entryDayKey(e, tz) === today ? range : `${formatWeekday(e.slotStart, tz)} ${range}`;
 }

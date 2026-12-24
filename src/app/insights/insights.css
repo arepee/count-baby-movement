@@ -65,9 +65,10 @@
 }
 
 /* ---------- Shared chart pieces ---------- */
-/* Plot well: the sunken ground behind each SVG plot area. */
+/* Plot area: no well, as in the design's charts. The plot sits on the card's surface so the
+   range band and the heat cells keep their contrast (the sunken ground hid the band). */
 .ch-well {
-  fill: var(--surface-sunken);
+  fill: none;
 }
 /* The sentence under a chart that states what it shows in words. */
 .ch-sentence {

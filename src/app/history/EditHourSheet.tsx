@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { api, errorMessage } from "@/client/api";
 import { formatSlotRange } from "@/client/format";
 import type { Entry } from "@/client/types";
@@ -37,28 +37,17 @@ export default function EditHourSheet({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const confirm = useConfirm();
-  // While a confirmation is up, ignore the sheet's own Escape / scrim close (Escape reaches both).
-  const confirming = useRef(false);
 
   const range = formatSlotRange({ start: entry.slotStart, end: entry.slotEnd, isSleep: entry.isSleep }, tz);
   const slotTitle = entry.isSleep ? `Night · ${range}` : range;
   const dirty =
     counts.kicks !== entry.kicks || counts.rolls !== entry.rolls || counts.other !== entry.other;
 
-  const ask = async (opts: Parameters<typeof confirm>[0]) => {
-    confirming.current = true;
-    try {
-      return await confirm(opts);
-    } finally {
-      confirming.current = false;
-    }
-  };
-
   const requestClose = async () => {
-    if (busy || confirming.current) return;
+    if (busy) return;
     if (
       dirty &&
-      !(await ask({
+      !(await confirm({
         message: "Your changes to this hour won't be saved.",
         confirmLabel: "Discard changes",
         cancelLabel: "Keep editing",
@@ -86,7 +75,7 @@ export default function EditHourSheet({
 
   const del = async () => {
     if (busy) return;
-    const ok = await ask({
+    const ok = await confirm({
       message: `This removes the ${slotTitle} entry from ${relativeDay(dayLabel)}. If it's a recent hour, Log will ask for it again.`,
       confirmLabel: "Delete entry",
     });

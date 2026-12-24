@@ -59,6 +59,23 @@
   }
 }
 
+/* 320–340px: the 9-column daily table is header-bound; a size-down on the header row and
+   the outer cell padding lets it fit without scrolling. Print is wider and unaffected. */
+@media (max-width: 340px) {
+  .sum-table--daily thead th {
+    font-size: 0.647rem;
+    letter-spacing: -0.01em;
+  }
+  .sum-table--daily th:first-child,
+  .sum-table--daily td:first-child {
+    padding-left: 2px;
+  }
+  .sum-table--daily th:last-child,
+  .sum-table--daily td:last-child {
+    padding-right: 2px;
+  }
+}
+
 @media print {
   .sum-title {
     font-size: 18pt;

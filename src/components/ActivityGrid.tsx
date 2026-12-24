@@ -24,9 +24,9 @@ function level(v: number | null, max: number): string {
 }
 
 function clock(h: number, minute: number): string {
-  const ap = h < 12 ? "AM" : "PM";
+  const ap = h < 12 ? "am" : "pm";
   const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${h12}:${String(minute).padStart(2, "0")} ${ap}`;
+  return `${h12}:${String(minute).padStart(2, "0")}\u00a0${ap}`;
 }
 
 /** "7a", "12p" */

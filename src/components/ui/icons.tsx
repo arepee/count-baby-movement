@@ -1,6 +1,6 @@
 /**
- * App-owned stroke icons (24px grid, 2px stroke, rounded ends), drawn for this app.
- * Used in three places only: the tab bar (24px), the nav bar (18px) and banners (20px).
+ * App-owned icons (24px grid), drawn for this app. Used in three places only: the tab bar
+ * (filled, 24px), the nav bar (stroke, 18px) and banners (stroke, 20px).
  * Never copy Apple SF Symbols here.
  */
 import type { SVGProps } from "react";
@@ -27,41 +27,41 @@ function Svg({ size = 24, strokeWidth = 2, ...rest }: IconProps, children: React
   );
 }
 
-/** Log tab: a plus in a circle. */
-export const IconLog = (p: IconProps) =>
-  Svg(p, (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 8v8M8 12h8" />
-    </>
-  ));
+/** Filled glyphs for the tab bar (the design's tab icons are filled, 24px). */
+function Filled({ size = 24, ...rest }: IconProps, children: React.ReactNode) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" {...rest}>
+      {children}
+    </svg>
+  );
+}
 
-/** History tab: a clock. */
+/** Log tab: a plus knocked out of a filled circle. */
+export const IconLog = (p: IconProps) =>
+  Filled(p, <path fillRule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.1 5.5h2.2v3.4h3.4v2.2h-3.4v3.4h-2.2v-3.4H7.5v-2.2h3.4Z" />);
+
+/** History tab: clock hands knocked out of a filled circle. */
 export const IconHistory = (p: IconProps) =>
-  Svg(p, (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v5l3.5 2" />
-    </>
-  ));
+  Filled(p, <path fillRule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.1 4.5h2.2v4.9l3.4 2-1.1 1.9-4.5-2.7Z" />);
 
 /** Insights tab: three rounded bars. */
 export const IconInsights = (p: IconProps) =>
-  Svg(p, (
+  Filled(p, (
     <>
-      <rect x="4" y="12" width="4" height="8" rx="1.5" />
-      <rect x="10" y="4" width="4" height="16" rx="1.5" />
-      <rect x="16" y="8.5" width="4" height="11.5" rx="1.5" />
+      <rect x="3" y="12" width="5" height="9" rx="1.5" />
+      <rect x="9.5" y="4" width="5" height="17" rx="1.5" />
+      <rect x="16" y="8" width="5" height="13" rx="1.5" />
     </>
   ));
 
-/** Settings tab: two sliders. */
+/** Settings tab: two sliders with round knobs. */
 export const IconSettings = (p: IconProps) =>
-  Svg(p, (
+  Filled(p, (
     <>
-      <path d="M4 8h3M11 8h9M4 16h9M17 16h3" />
-      <circle cx="9" cy="8" r="2" />
-      <circle cx="15" cy="16" r="2" />
+      <rect x="3" y="6" width="18" height="2.4" rx="1.2" />
+      <circle cx="9" cy="7.2" r="3.2" />
+      <rect x="3" y="15.6" width="18" height="2.4" rx="1.2" />
+      <circle cx="15" cy="16.8" r="3.2" />
     </>
   ));
 

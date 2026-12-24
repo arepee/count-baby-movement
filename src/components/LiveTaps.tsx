@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState, type MutableRefObject } from "react";
 import { ApiError, api, errorMessage } from "@/client/api";
-import { formatAgo, formatCompactRange, formatTime, tapKindLabel } from "@/client/format";
+import { formatAgo, formatSlotRange, formatTime, tapKindLabel } from "@/client/format";
 import type {
   Counts,
   Entry,
@@ -234,7 +234,7 @@ export default function LiveTaps({
       <div className="lk-card__head">
         <h2 className="lk-card__title">Right now</h2>
         <span className="lk-live__slot tabular">
-          {current.isSleep ? "Night" : formatCompactRange(current, tz)}
+          {current.isSleep ? "Night" : formatSlotRange(current, tz)}
         </span>
       </div>
       <div className="lk-taprow">

@@ -99,7 +99,7 @@ export default function DoctorSummaryPage() {
                 <p className="muted">No days logged yet.</p>
               ) : (
                 <div className="table-wrap">
-                  <table className="sum-table">
+                  <table className="sum-table sum-table--daily">
                     <thead>
                       <tr>
                         <th scope="col">Date</th>

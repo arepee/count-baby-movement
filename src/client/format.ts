@@ -20,11 +20,14 @@ function fmt(tz: string, opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat 
   return f;
 }
 
-/** "2:30 PM" (non-breaking space before AM/PM so labels never wrap as "2:30 / PM") */
+/**
+ * "2:30\u00a0pm": lowercase meridiem as the design writes it, with a non-breaking space so
+ * labels never wrap as "2:30 / pm". Client display only; push text and CSV keep "PM".
+ */
 export function formatTime(iso: string, tz: string): string {
   return fmt(tz, { hour: "numeric", minute: "2-digit", hour12: true })
     .format(new Date(iso))
-    .replace(/\s+(AM|PM)$/i, "\u00a0$1");
+    .replace(/\s+(AM|PM)$/i, (_, m: string) => "\u00a0" + m.toLowerCase());
 }
 
 /**
@@ -137,12 +140,18 @@ export function formatWeekday(iso: string, tz: string): string {
   return fmt(tz, { weekday: "short" }).format(new Date(iso));
 }
 
-/** "2:30 PM – 3:30 PM" */
+/**
+ * "2:30 – 3:30 pm" (the meridiem once when both ends share it) or "11:30 am – 12:30 pm".
+ * A non-breaking space before the dash, so a long range only wraps after it.
+ */
 export function formatSlotRange(slot: SlotLike, tz: string): string {
-  return `${formatTime(slot.start, tz)} – ${formatTime(slot.end, tz)}`;
+  const a = formatTime(slot.start, tz);
+  const b = formatTime(slot.end, tz);
+  const start = a.slice(-2) === b.slice(-2) ? a.slice(0, -3) : a;
+  return `${start}\u00a0– ${b}`;
 }
 
-/** "Thu 2:30 PM – 3:30 PM" or "Night · 11:30 PM – 7:30 AM" */
+/** "Thu 2:30 – 3:30 pm" or "Night · 11:30 pm – 7:30 am" */
 export function formatSlotLabel(slot: SlotLike, tz: string): string {
   if (slot.isSleep) return `Night · ${formatSlotRange(slot, tz)}`;
   return `${formatWeekday(slot.start, tz)} ${formatSlotRange(slot, tz)}`;
@@ -238,16 +247,7 @@ export function groupByDay<T extends EntryLike>(
   return groups;
 }
 
-/** "2:30–3:30 PM" (meridiem shown once when both ends share it) or "11:30 AM–12:30 PM". */
-export function formatCompactRange(slot: SlotLike, tz: string): string {
-  const a = formatTime(slot.start, tz);
-  const b = formatTime(slot.end, tz);
-  const ma = a.slice(-2);
-  if (ma === b.slice(-2)) return `${a.slice(0, -3)}–${b}`;
-  return `${a}–${b}`;
-}
-
-/** "just now" / "12 min ago" / "2 h 5 min ago"; older than a day: "Tue 3:10 PM". */
+/** "just now" / "12 min ago" / "2 h 5 min ago"; older than a day: "Tue 3:10 pm". */
 export function formatAgo(iso: string, nowMs: number, tz: string): string {
   const ms = nowMs - new Date(iso).getTime();
   if (ms < 60_000) return "just now";

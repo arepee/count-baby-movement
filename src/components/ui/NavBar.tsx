@@ -67,7 +67,8 @@ export function NavBar({ title, subtitle, back, action }: NavBarProps) {
           {back && (
             <Link href={back.href} className="lk-nav__back">
               <IconChevronLeft size={22} strokeWidth={2.25} />
-              <span>{back.label}</span>
+              {/* Visually hidden on very narrow screens (the chevron stays), still read out. */}
+              <span className="lk-nav__backlabel">{back.label}</span>
             </Link>
           )}
         </div>
