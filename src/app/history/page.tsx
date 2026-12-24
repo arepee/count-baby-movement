@@ -1,18 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errorMessage } from "@/client/api";
-import { formatDayHeading, formatSlotLabel, formatTime, groupByDay, sumTotals } from "@/client/format";
+import { entryDayKey, formatDayHeading, formatTime, groupByDay, sumTotals } from "@/client/format";
 import type { Entry, Settings } from "@/client/types";
 import DailyChart from "@/components/DailyChart";
 import EntryCounts from "@/components/EntryCounts";
-import { CountSteppers, type Counts } from "@/components/Stepper";
-import { IconShare } from "@/components/ui/icons";
+import { Button, Card } from "@/components/ui";
+import { IconChevronRight, IconShare } from "@/components/ui/icons";
 import { NavBar, NavBarIconButton } from "@/components/ui/NavBar";
+import EditHourSheet from "./EditHourSheet";
+import "./history.css";
 
 const PAGE_DAYS = 14;
 const DAY_MS = 86_400_000;
-const CONFIRM_MS = 3000;
 
 function sortNewestFirst(list: Entry[]): Entry[] {
   return [...list].sort((a, b) => (a.slotStart < b.slotStart ? 1 : a.slotStart > b.slotStart ? -1 : 0));
@@ -24,7 +25,11 @@ export default function HistoryPage() {
   const [oldest, setOldest] = useState<number | null>(null); // ms; `from` of the oldest loaded page
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [openId, setOpenId] = useState<number | null>(null);
+  // The hour being edited. Kept after the sheet closes so it can animate out with its content;
+  // `nonce` gives each opening a fresh sheet (counts reset to the entry's).
+  const [edit, setEdit] = useState<{ entry: Entry; nonce: number } | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
   const loadRange = useCallback(async (fromMs: number, toMs: number) => {
     setLoading(true);
@@ -63,24 +68,45 @@ export default function HistoryPage() {
     })();
   }, [loadRange]);
 
-  const loadMore = () => {
-    if (oldest === null || loading) return;
-    void loadRange(oldest - PAGE_DAYS * DAY_MS, oldest);
-  };
-
-  const onUpdated = (e: Entry) => {
-    setEntries((prev) => prev.map((x) => (x.id === e.id ? e : x)));
-    setOpenId(null);
-  };
-  const onDeleted = (id: number) => {
-    setEntries((prev) => prev.filter((x) => x.id !== id));
-    setOpenId(null);
-  };
-
   const tz = settings?.timezone ?? "UTC";
   const trackingStartMs = settings ? new Date(settings.trackingStart).getTime() : 0;
   const hasMore = oldest !== null && oldest > trackingStartMs - DAY_MS;
   const groups = settings ? groupByDay(entries, tz) : [];
+
+  const loadMore = useCallback(() => {
+    if (oldest === null || loading) return;
+    void loadRange(oldest - PAGE_DAYS * DAY_MS, oldest);
+  }, [oldest, loading, loadRange]);
+
+  // More days load as the list nears its end (the button below stays as a fallback).
+  // Not after an error, so a failing request doesn't retry in a loop.
+  const autoLoad = settings != null && hasMore && !loading && !error;
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!autoLoad || !el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (obs) => {
+        if (obs.some((o) => o.isIntersecting)) loadMore();
+      },
+      { rootMargin: "0px 0px 400px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [autoLoad, loadMore]);
+
+  const openEdit = (entry: Entry) => {
+    setEdit((prev) => ({ entry, nonce: (prev?.nonce ?? 0) + 1 }));
+    setSheetOpen(true);
+  };
+  const closeEdit = () => setSheetOpen(false);
+  const onUpdated = (e: Entry) => {
+    setEntries((prev) => prev.map((x) => (x.id === e.id ? e : x)));
+    setSheetOpen(false);
+  };
+  const onDeleted = (id: number) => {
+    setEntries((prev) => prev.filter((x) => x.id !== id));
+    setSheetOpen(false);
+  };
 
   return (
     <>
@@ -91,10 +117,11 @@ export default function HistoryPage() {
         }
       />
 
-      {error && <p className="error">{error}</p>}
       {!settings && !error && <p className="muted">Loading…</p>}
       {settings && !loading && entries.length === 0 && !error && (
-        <p className="muted">No entries yet.</p>
+        <Card className="history-empty">
+          <p className="muted">No entries yet. Logged hours will show up here, grouped by day.</p>
+        </Card>
       )}
 
       <DailyChart groups={groups} />
@@ -102,50 +129,66 @@ export default function HistoryPage() {
       {groups.map((g) => {
         const t = sumTotals(g.items);
         return (
-          <section key={g.key} className="card">
-            <div className="day-head">
-              <h2>{formatDayHeading(g.key, tz)}</h2>
-              <span className="day-totals">
-                K {t.kicks} · R {t.rolls} · O {t.other}
+          <Card
+            key={g.key}
+            className="history-day"
+            title={formatDayHeading(g.key, tz)}
+            headerRight={
+              <span className="history-day__totals">
+                <span aria-hidden="true">
+                  K {t.kicks} · R {t.rolls} · O {t.other}
+                </span>
+                <span className="sr-only">
+                  Day total: {t.kicks} kicks, {t.rolls} rolls, {t.other} other
+                </span>
               </span>
-            </div>
-            <ul className="list">
+            }
+          >
+            <ul className="lk-entries">
               {g.items.map((e) => (
                 <li key={e.id}>
                   <button
                     type="button"
-                    className="entry-row"
-                    aria-expanded={openId === e.id}
-                    onClick={() => setOpenId(openId === e.id ? null : e.id)}
+                    className="lk-entry history-entry"
+                    aria-haspopup="dialog"
+                    onClick={() => openEdit(e)}
                   >
-                    <span className="entry-time">
+                    <span className="lk-entry__time">
                       {e.isSleep && <span className="nowrap">Night ·</span>}
                       {e.isSleep ? " " : ""}
                       <SlotRange start={e.slotStart} end={e.slotEnd} tz={tz} />
                     </span>
                     <EntryCounts entry={e} />
+                    <IconChevronRight className="lk-listrow__chev" size={18} />
                   </button>
-                  {openId === e.id && (
-                    <EditPanel
-                      key={e.id + e.updatedAt}
-                      entry={e}
-                      tz={tz}
-                      onUpdated={onUpdated}
-                      onDeleted={onDeleted}
-                      onCancel={() => setOpenId(null)}
-                    />
-                  )}
                 </li>
               ))}
             </ul>
-          </section>
+          </Card>
         );
       })}
 
+      {error && <p className="error">{error}</p>}
+
       {settings && hasMore && (
-        <button type="button" className="btn block" disabled={loading} onClick={loadMore}>
-          {loading ? "Loading…" : "Load more"}
-        </button>
+        <div ref={sentinelRef} className="history-more">
+          <Button variant="gray" block disabled={loading} onClick={loadMore}>
+            {loading ? "Loading…" : "Load more"}
+          </Button>
+        </div>
+      )}
+
+      {edit && (
+        <EditHourSheet
+          key={edit.nonce}
+          open={sheetOpen}
+          entry={edit.entry}
+          dayLabel={formatDayHeading(entryDayKey(edit.entry, tz), tz)}
+          tz={tz}
+          onClose={closeEdit}
+          onUpdated={onUpdated}
+          onDeleted={onDeleted}
+        />
       )}
     </>
   );
@@ -158,101 +201,5 @@ function SlotRange({ start, end, tz }: { start: string; end: string; tz: string 
       <span className="nowrap">{formatTime(start, tz)} –</span>{" "}
       <span className="nowrap">{formatTime(end, tz)}</span>
     </>
-  );
-}
-
-function EditPanel({
-  entry,
-  tz,
-  onUpdated,
-  onDeleted,
-  onCancel,
-}: {
-  entry: Entry;
-  tz: string;
-  onUpdated: (e: Entry) => void;
-  onDeleted: (id: number) => void;
-  onCancel: () => void;
-}) {
-  const [counts, setCounts] = useState<Counts>({
-    kicks: entry.kicks,
-    rolls: entry.rolls,
-    other: entry.other,
-  });
-  const [busy, setBusy] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  // Disarm "Tap to confirm delete" after a few seconds. (Opening another row
-  // unmounts this panel, which also resets it.)
-  useEffect(() => {
-    if (!confirmDelete) return;
-    const t = window.setTimeout(() => setConfirmDelete(false), CONFIRM_MS);
-    return () => window.clearTimeout(t);
-  }, [confirmDelete]);
-
-  const patch = async (skipped: boolean) => {
-    setBusy(true);
-    setError(null);
-    try {
-      const body = skipped
-        ? { kicks: 0, rolls: 0, other: 0, skipped: true }
-        : { ...counts, skipped: false };
-      const r = await api<{ entry: Entry }>(`/api/entries/${entry.id}`, { method: "PATCH", body });
-      onUpdated(r.entry);
-    } catch (e) {
-      setError(errorMessage(e));
-      setBusy(false);
-    }
-  };
-
-  const del = async () => {
-    if (!confirmDelete) {
-      setConfirmDelete(true);
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      await api(`/api/entries/${entry.id}`, { method: "DELETE" });
-      onDeleted(entry.id);
-    } catch (e) {
-      setError(errorMessage(e));
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div className="edit-panel">
-      <p className="muted small">
-        Editing {formatSlotLabel({ start: entry.slotStart, end: entry.slotEnd, isSleep: entry.isSleep }, tz)}
-        {entry.skipped ? " (currently skipped)" : ""}
-      </p>
-      <CountSteppers counts={counts} onChange={setCounts} disabled={busy} />
-      <div className="btn-row">
-        <button type="button" className="btn primary" disabled={busy} onClick={() => void patch(false)}>
-          Save
-        </button>
-        <button type="button" className="btn" disabled={busy} onClick={onCancel}>
-          Cancel
-        </button>
-      </div>
-      <div className="btn-row">
-        {!entry.skipped && (
-          <button type="button" className="btn" disabled={busy} onClick={() => void patch(true)}>
-            Didn&apos;t track
-          </button>
-        )}
-        <button
-          type="button"
-          className={confirmDelete ? "btn danger confirm" : "btn danger"}
-          disabled={busy}
-          onClick={() => void del()}
-        >
-          {confirmDelete ? "Tap to confirm delete" : "Delete"}
-        </button>
-      </div>
-      {error && <p className="error">{error}</p>}
-    </div>
   );
 }

@@ -1,0 +1,182 @@
+/* History screen + the edit-hour sheet + DailyChart (History is its only user).
+   Tokens only; see docs/DESIGN.md. */
+
+/* ---------- Day cards ---------- */
+.history-day {
+  gap: var(--space-1);
+}
+.history-day .lk-card__head {
+  align-items: baseline;
+  padding-bottom: var(--space-1);
+}
+.history-day__totals {
+  font: var(--type-subhead);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Whole row is the target; press dims the row like a list row. */
+.history-entry {
+  border-radius: var(--radius-sm);
+  touch-action: manipulation;
+  transition: background-color 80ms ease-out;
+}
+.history-entry:active {
+  background: var(--fill);
+}
+.history-entry .lk-listrow__chev {
+  margin-left: calc(-1 * var(--space-1));
+}
+.history-entry .lk-entry__time {
+  overflow-wrap: anywhere;
+}
+
+.history-more {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Daily chart (lk-bars) ---------- */
+.lk-chartcard {
+  gap: var(--space-4);
+}
+.lk-sw {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.lk-kick {
+  background: var(--chart-kick);
+}
+.lk-roll {
+  background: var(--chart-roll);
+}
+.lk-other {
+  background: var(--chart-other);
+}
+.lk-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-1);
+  height: 140px;
+}
+.lk-bars__col {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+}
+.lk-bars__total,
+.lk-bars__label {
+  font-size: 0.6471rem; /* 11px axis text */
+  line-height: 1.45;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lk-bars__label {
+  margin-top: var(--space-1);
+}
+.lk-bars__bar {
+  width: 100%;
+  max-width: 28px;
+  min-height: 2px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 3px 3px 0 0;
+  overflow: hidden;
+  background: var(--line);
+}
+.lk-bars__seg {
+  flex-basis: 0;
+}
+
+/* ---------- Edit-hour sheet ----------
+   The Sheet primitive renders grabber, h2 title, then children. A grid puts our Cancel / Save
+   bar in the same row as the title so it reads as a navigation bar: Cancel · slot · Save. */
+.lk-sheet.history-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-4);
+}
+.history-sheet .lk-sheet__grabber {
+  justify-self: center;
+  margin-bottom: 0;
+}
+.history-sheet .lk-sheet__title,
+.history-sheet__bar {
+  grid-row: 2;
+  grid-column: 1;
+}
+.history-sheet .lk-sheet__title {
+  align-self: center;
+  font: var(--type-headline);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  /* Leave room for Cancel and Save on either side. */
+  padding: 0 4.75rem;
+}
+.history-sheet__bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+}
+.history-sheet__barbtn {
+  appearance: none;
+  pointer-events: auto;
+  min-height: var(--space-11);
+  min-width: var(--space-11);
+  padding: 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--plum);
+  font: var(--type-body);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  touch-action: manipulation;
+  transition: opacity 80ms ease-out;
+}
+.history-sheet__barbtn:first-child {
+  margin-left: calc(-1 * var(--space-1));
+  text-align: left;
+}
+.history-sheet__barbtn--save {
+  margin-right: calc(-1 * var(--space-1));
+  font-weight: 600;
+  text-align: right;
+}
+.history-sheet__barbtn:active:not(:disabled) {
+  opacity: 0.5;
+}
+.history-sheet__barbtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.history-sheet__note {
+  font: var(--type-footnote);
+  color: var(--ink-muted);
+  text-align: center;
+}
+.history-sheet__steppers {
+  padding: var(--space-1) 0;
+}
+.history-sheet__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* 320px phones: tighter gutters (Cancel is ~3.4rem wide) so a day range stays on one line
+   and the night range takes two at most. */
+@media (max-width: 359px) {
+  .history-sheet .lk-sheet__title {
+    padding: 0 3.6rem;
+  }
+}
