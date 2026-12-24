@@ -15,7 +15,7 @@ export default function DailyChart({ groups }: { groups: Group[] }) {
   const max = Math.max(1, ...days.map((d) => d.kicks + d.rolls + d.other));
 
   return (
-    <section className="card chart-card" aria-label="Movements per day">
+    <section className="lk-card chart-card" aria-label="Movements per day">
       <div className="chart-legend">
         <span><i className="sw sw-kicks" />Kicks</span>
         <span><i className="sw sw-rolls" />Rolls</span>

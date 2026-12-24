@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import BottomNav from "@/components/BottomNav";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
+import TabBar from "@/components/TabBar";
+import { ConfirmProvider } from "@/components/ui/ConfirmationDialog";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -21,8 +22,9 @@ export const viewport: Viewport = {
   maximumScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#111214" },
+    // The two `bg` token values (warm oat / plum-black).
+    { media: "(prefers-color-scheme: light)", color: "#fbf6f0" },
+    { media: "(prefers-color-scheme: dark)", color: "#17121a" },
   ],
 };
 
@@ -34,8 +36,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <main className="app">{children}</main>
-        <BottomNav />
+        <ConfirmProvider>
+          <main className="app">{children}</main>
+          <TabBar />
+        </ConfirmProvider>
         <ServiceWorkerRegister />
       </body>
     </html>

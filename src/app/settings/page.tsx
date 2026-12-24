@@ -6,6 +6,7 @@ import { deviceTimezone, sameTimezone } from "@/client/format";
 import { sendTest, unsubscribeQuietly } from "@/client/push";
 import { usePush } from "@/client/usePush";
 import type { Settings } from "@/client/types";
+import { NavBar } from "@/components/ui/NavBar";
 
 function supportedTimezones(): string[] {
   const intl = Intl as typeof Intl & { supportedValuesOf?: (k: string) => string[] };
@@ -67,7 +68,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <h1>Settings</h1>
+      <NavBar title="Settings" />
 
       <form className="card" onSubmit={save}>
         <h2>Sleep window</h2>

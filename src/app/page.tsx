@@ -18,6 +18,7 @@ import EntryCounts from "@/components/EntryCounts";
 import LiveTaps from "@/components/LiveTaps";
 import NotificationCard from "@/components/NotificationCard";
 import TodayTaps from "@/components/TodayTaps";
+import { NavBar } from "@/components/ui/NavBar";
 
 const REFRESH_MS = 60_000;
 const TICK_MS = 15_000;
@@ -166,7 +167,7 @@ export default function LogPage() {
   if (!data) {
     return (
       <>
-        <h1>Log</h1>
+        <NavBar title="Log" />
         {loadError ? (
           <div className="card">
             <p className="error">{loadError}</p>
@@ -186,6 +187,7 @@ export default function LogPage() {
 
   return (
     <>
+      <NavBar title="Log" />
       {loadError && <p className="error">{loadError}</p>}
       <LiveTaps
         current={data.current}

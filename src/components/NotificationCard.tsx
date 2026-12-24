@@ -10,9 +10,9 @@ export default function NotificationCard() {
 
   if (status === "needs-install") {
     return (
-      <div className="card hint">
-        <strong>Add to Home Screen first</strong>
-        <p className="muted">
+      <div className="lk-card lk-card--hint">
+        <strong className="lk-card__heading">Add to Home Screen first</strong>
+        <p>
           To get hourly reminders on iPhone, tap Share → Add to Home Screen, then open Kicks
           from your home screen.
         </p>
@@ -22,18 +22,18 @@ export default function NotificationCard() {
 
   if (status === "denied") {
     return (
-      <div className="card hint">
-        <strong>Reminders are blocked</strong>
-        <p className="muted">Allow notifications for this app in system settings.</p>
+      <div className="lk-card lk-card--hint">
+        <strong className="lk-card__heading">Reminders are blocked</strong>
+        <p>Allow notifications for this app in system settings.</p>
       </div>
     );
   }
 
   return (
-    <div className="card hint">
-      <strong>Get hourly reminders</strong>
-      <p className="muted">We&apos;ll nudge you when an hour is ready to log.</p>
-      <button type="button" className="btn primary" disabled={busy} onClick={enable}>
+    <div className="lk-card lk-card--hint">
+      <strong className="lk-card__heading">Get hourly reminders</strong>
+      <p>We&apos;ll nudge you when an hour is ready to log.</p>
+      <button type="button" className="lk-button lk-button--block" disabled={busy} onClick={enable}>
         {busy ? "Enabling…" : "Enable notifications"}
       </button>
       {error && <p className="error">{error}</p>}

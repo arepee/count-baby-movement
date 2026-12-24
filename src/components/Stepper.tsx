@@ -30,12 +30,12 @@ export function Stepper({
   };
 
   return (
-    <div className="stepper">
-      <span className="stepper-label">{label}</span>
-      <div className="stepper-controls">
+    <div className="lk-stepper">
+      <span className="lk-stepper__label">{label}</span>
+      <div className="lk-stepper__controls">
         <button
           type="button"
-          className="step-btn"
+          className="lk-step"
           aria-label={`Decrease ${label}`}
           disabled={disabled || value <= 0}
           onClick={() => onChange(clamp(value - 1))}
@@ -44,7 +44,7 @@ export function Stepper({
         </button>
         {editing ? (
           <input
-            className="step-input"
+            className="lk-stepper__value lk-stepper__input"
             type="number"
             inputMode="numeric"
             pattern="[0-9]*"
@@ -63,7 +63,7 @@ export function Stepper({
         ) : (
           <button
             type="button"
-            className="step-value"
+            className="lk-stepper__value"
             aria-label={`${label}: ${value}. Tap to type a number`}
             disabled={disabled}
             onClick={() => {
@@ -76,7 +76,7 @@ export function Stepper({
         )}
         <button
           type="button"
-          className="step-btn"
+          className="lk-step lk-step--plus"
           aria-label={`Increase ${label}`}
           disabled={disabled || value >= MAX}
           onClick={() => onChange(clamp(value + 1))}
@@ -100,7 +100,7 @@ export function CountSteppers({
   disabled?: boolean;
 }) {
   return (
-    <div className="steppers">
+    <div className="lk-steppers">
       <Stepper
         label="Kicks"
         value={counts.kicks}

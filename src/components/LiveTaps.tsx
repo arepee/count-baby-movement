@@ -230,20 +230,20 @@ export default function LiveTaps({
     : "Nothing to undo";
 
   return (
-    <section className="card live" aria-label="Right now">
-      <div className="card-head">
-        <h2>Right now</h2>
-        <span className="live-slot tabular">
+    <section className="lk-card lk-card--today" aria-label="Right now">
+      <div className="lk-card__head">
+        <h2 className="lk-card__title">Right now</h2>
+        <span className="lk-live__slot tabular">
           {current.isSleep ? "Night" : formatCompactRange(current, tz)}
         </span>
       </div>
-      <div className="tap-row">
+      <div className="lk-taprow">
         {KINDS.map(({ kind, field }) => (
           <TapButton key={kind} kind={kind} count={counts[field]} onTap={() => tap(kind)} />
         ))}
       </div>
-      <div className="live-foot">
-        <p className="muted small live-last" aria-live="polite">
+      <div className="lk-livefoot">
+        <p className="lk-livefoot__last" aria-live="polite">
           {last ? (
             <>
               Last movement{" "}
@@ -257,7 +257,7 @@ export default function LiveTaps({
         </p>
         <button
           type="button"
-          className="btn undo-btn"
+          className="lk-button lk-button--gray lk-button--small"
           disabled={!undoTarget}
           aria-label={undoLabel}
           onClick={undo}
@@ -281,7 +281,7 @@ function TapButton({ kind, count, onTap }: { kind: TapKind; count: number; onTap
   return (
     <button
       type="button"
-      className={`tap-btn${pressed ? " pressed" : ""}`}
+      className={`lk-tap${pressed ? " is-pressed" : ""}`}
       aria-label={`${label} — ${count} this hour`}
       onPointerDown={() => setPressed(true)}
       onPointerUp={() => setPressed(false)}
@@ -290,8 +290,8 @@ function TapButton({ kind, count, onTap }: { kind: TapKind; count: number; onTap
       onContextMenu={(e) => e.preventDefault()}
       onClick={onTap}
     >
-      <span className="tap-kind">{label}</span>
-      <span className="tap-count tabular">{count}</span>
+      <span className="lk-tap__kind">{label}</span>
+      <span className="lk-tap__count">{count}</span>
     </button>
   );
 }

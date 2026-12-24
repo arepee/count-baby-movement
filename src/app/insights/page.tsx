@@ -8,18 +8,17 @@ import ActivityGrid from "@/components/ActivityGrid";
 import FastestTen from "@/components/FastestTen";
 import NormalRange from "@/components/NormalRange";
 import TodayTimeline from "@/components/TodayTimeline";
+import { NavBar } from "@/components/ui/NavBar";
 
 export default function InsightsPage() {
   const { data, error } = useInsights(28);
 
   return (
     <>
-      <div className="day-head">
-        <h1>Insights</h1>
-        {data?.pregnancy && (
-          <span className="preg-week">{formatPregnancy(data.pregnancy)}</span>
-        )}
-      </div>
+      <NavBar
+        title="Insights"
+        subtitle={data?.pregnancy ? formatPregnancy(data.pregnancy) : undefined}
+      />
 
       {error && <p className="error">{error}</p>}
       {!data && !error && <p className="muted">Loading…</p>}

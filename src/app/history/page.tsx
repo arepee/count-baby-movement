@@ -7,6 +7,8 @@ import type { Entry, Settings } from "@/client/types";
 import DailyChart from "@/components/DailyChart";
 import EntryCounts from "@/components/EntryCounts";
 import { CountSteppers, type Counts } from "@/components/Stepper";
+import { IconShare } from "@/components/ui/icons";
+import { NavBar, NavBarIconButton } from "@/components/ui/NavBar";
 
 const PAGE_DAYS = 14;
 const DAY_MS = 86_400_000;
@@ -82,12 +84,12 @@ export default function HistoryPage() {
 
   return (
     <>
-      <div className="day-head">
-        <h1>History</h1>
-        <a className="btn" href="/api/export.csv" download>
-          Export CSV
-        </a>
-      </div>
+      <NavBar
+        title="History"
+        action={
+          <NavBarIconButton label="Export CSV" href="/api/export.csv" download icon={<IconShare />} />
+        }
+      />
 
       {error && <p className="error">{error}</p>}
       {!settings && !error && <p className="muted">Loading…</p>}
